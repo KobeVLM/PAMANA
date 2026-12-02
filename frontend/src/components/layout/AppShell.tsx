@@ -10,8 +10,6 @@ import {
   BarChart2,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   X,
   User,
 } from "lucide-react";
@@ -66,7 +64,7 @@ interface AppShellProps {
 }
 
 export const AppShell: React.FC<AppShellProps> = ({ children }) => {
-const { user, logout, updateProfile } = useAuth()
+  const { user, logout, updateProfile } = useAuth()
   const { stopAudio } = useAudio()
   const navigate = useNavigate()
   const location = useLocation()
@@ -281,47 +279,34 @@ const { user, logout, updateProfile } = useAuth()
       )}
 
       {/* DESKTOP TOGGLE BUTTON */}
-      {!isPracticePage &&
-        (isParent ? (
-          <button
-            onClick={() => setIsSidebarHidden(!isSidebarHidden)}
-            className={cn(
-              "hidden lg:flex fixed z-50 top-6 items-center justify-center w-10 h-10 rounded-xl",
-              "bg-white border border-[#e3ebe0] text-[#2b5c3b] shadow-sm hover:bg-[#f4f8f2]",
-              "transition-all duration-300 ease-in-out",
-              isSidebarHidden ? "left-6" : "left-[276px]",
-            )}
-            title={isSidebarHidden ? "Show Menu" : "Hide Menu"}
-            aria-label={isSidebarHidden ? "Show Menu" : "Hide Menu"}
-          >
-            {isSidebarHidden ? (
-              <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
-        ) : (
-          <button
-            onClick={() => setIsSidebarHidden(!isSidebarHidden)}
-            className={cn(
-              "hidden lg:flex fixed z-50 top-6 transition-all duration-300 ease-in-out",
-              "items-center justify-center w-14 h-14 rounded-[1.2rem]",
-              "bg-gradient-to-b from-[#55cfff] to-[#1f9ee6]",
-              "border-b-[6px] border-[#0d6cb5]",
-              "shadow-[0_4px_0_#074e83]",
-              "hover:brightness-110 active:border-b-0 active:translate-y-1.5 active:shadow-none",
-              isSidebarHidden ? "left-6" : "left-[304px]",
-            )}
-            title={isSidebarHidden ? "Show Menu" : "Hide Menu"}
-          >
-            <span className="pointer-events-none absolute top-1.5 left-3 w-7 h-2.5 rounded-[100%] bg-white/50 -rotate-12 blur-[1.5px]" />
-            <img
-              src="/images/S-Logo.png"
-              alt="Toggle Sidebar"
-              className="relative w-9 h-9 object-contain drop-shadow-[0_3px_0_rgba(0,0,0,0.25)]"
-            />
-          </button>
-        ))}
+      {!isPracticePage && (
+        <button
+          type="button"
+          onClick={() => setIsSidebarHidden(!isSidebarHidden)}
+          className={cn(
+            "hidden lg:flex fixed z-50 top-6 transition-all duration-300 ease-in-out",
+            "items-center justify-center w-14 h-14 rounded-[1.2rem]",
+            "bg-gradient-to-b from-[#55cfff] to-[#1f9ee6]",
+            "border-b-[6px] border-[#0d6cb5]",
+            "shadow-[0_4px_0_#074e83]",
+            "hover:brightness-110 active:border-b-0 active:translate-y-1.5 active:shadow-none cursor-pointer",
+            isSidebarHidden
+              ? "left-6"
+              : isParent
+                ? "left-[276px]"
+                : "left-[304px]",
+          )}
+          title={isSidebarHidden ? "Show Menu" : "Hide Menu"}
+          aria-label={isSidebarHidden ? "Show Menu" : "Hide Menu"}
+        >
+          <span className="pointer-events-none absolute top-1.5 left-3 w-7 h-2.5 rounded-[100%] bg-white/50 -rotate-12 blur-[1.5px]" />
+          <img
+            src="/images/S-Logo.png"
+            alt="Toggle Sidebar"
+            className="relative w-9 h-9 object-contain drop-shadow-[0_3px_0_rgba(0,0,0,0.25)]"
+          />
+        </button>
+      )}
 
       <div className="flex-1 flex flex-col min-w-0 bg-[#f4f9f0] relative overflow-hidden">
         {!isPracticePage &&
@@ -399,7 +384,7 @@ const { user, logout, updateProfile } = useAuth()
         onComplete={handleOnboardingComplete}
         initialGender={character}
       />
-        <StoryPart1Player />
+      <StoryPart1Player />
     </div>
   );
 };
