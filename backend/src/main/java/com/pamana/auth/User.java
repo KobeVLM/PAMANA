@@ -2,6 +2,7 @@ package com.pamana.auth;
 
 import com.pamana.auth.User;
 import com.pamana.auth.Role;
+import com.pamana.common.DifficultyPreference;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -42,6 +43,11 @@ public class User {
 
     @Column(name = "parent_id")
     private UUID parentId;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "preferred_difficulty", nullable = false, length = 20)
+    private DifficultyPreference preferredDifficulty = DifficultyPreference.AUTO;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -116,5 +122,13 @@ public class User {
 
     public void setParentId(UUID parentId) {
         this.parentId = parentId;
+    }
+
+    public DifficultyPreference getPreferredDifficulty() {
+        return preferredDifficulty;
+    }
+
+    public void setPreferredDifficulty(DifficultyPreference preferredDifficulty) {
+        this.preferredDifficulty = preferredDifficulty;
     }
 }
