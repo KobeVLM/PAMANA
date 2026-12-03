@@ -48,10 +48,10 @@ describe("TrailMapPage", () => {
 
     // Wait for progress loading to finish
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Module 2" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Module 2:/ })).toBeInTheDocument();
     });
 
-    const module2Button = screen.getByRole("button", { name: "Module 2" });
+    const module2Button = screen.getByRole("button", { name: /^Module 2:/ });
     const lockIcon = module2Button.querySelector('img[src="/images/Lock-Module.png"]');
     expect(lockIcon).toBeInTheDocument();
     expect(module2Button).toHaveAttribute("aria-disabled", "true");
@@ -83,11 +83,11 @@ describe("TrailMapPage", () => {
     render(<TrailMapPage />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Module 1" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Module 1:/ })).toBeInTheDocument();
     });
 
-    const module1Button = screen.getByRole("button", { name: "Module 1" });
-    const module2Button = screen.getByRole("button", { name: "Module 2" });
+    const module1Button = screen.getByRole("button", { name: /^Module 1:/ });
+    const module2Button = screen.getByRole("button", { name: /^Module 2:/ });
 
     // Module 1 isComplete: true -> should have Done-Module.png
     const doneIcon = module1Button.querySelector('img[src="/images/Done-Module.png"]');
@@ -114,10 +114,10 @@ describe("TrailMapPage", () => {
     render(<TrailMapPage />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Module 3" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Module 3:/ })).toBeInTheDocument();
     });
 
-    const module3Button = screen.getByRole("button", { name: "Module 3" });
+    const module3Button = screen.getByRole("button", { name: /^Module 3:/ });
     // Module 3 must NOT have Done-Module.png even though Module 4 is unlocked
     const module3DoneIcon = module3Button.querySelector('img[src="/images/Done-Module.png"]');
     expect(module3DoneIcon).toBeNull();
@@ -142,10 +142,10 @@ describe("TrailMapPage", () => {
     render(<TrailMapPage />);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Module 2" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Module 2:/ })).toBeInTheDocument();
     });
 
-    const module2Button = screen.getByRole("button", { name: "Module 2" });
+    const module2Button = screen.getByRole("button", { name: /^Module 2:/ });
     await user.click(module2Button);
 
     expect(mockNavigate).toHaveBeenCalledWith("/modules/2");
