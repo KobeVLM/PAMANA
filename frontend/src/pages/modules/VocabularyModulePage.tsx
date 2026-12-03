@@ -15,6 +15,7 @@ import { NPCDialogue } from "@/components/game/NPCDialogue";
 import { AudioPlayer } from "@/components/game/AudioPlayer";
 import { LoadingState } from "@/components/common/LoadingState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { Badge } from "@/components/ui/badge";
 import { BilingualText } from "@/components/common/BilingualText";
 import { useAudioElement, useSfx } from "@/hooks/useGameAudio";
 import { useAnswerProgress } from "@/hooks/useAnswerProgress";
@@ -25,12 +26,18 @@ import { bi, type Bi } from "@/lib/i18n";
 import { fadedDistractorId, scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import { createRunId } from "@/lib/runId";
-import type { ModuleProgress } from "@/types";
+import type { DifficultyTier, ModuleProgress } from "@/types";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import bgmAudioFile from "@/components/music/ig-bgmusic.mp3";
 
 type SpiralStep = "pakinggan" | "kilalanin" | "basahin" | "gamitin";
+
+const TIER_LABELS: Record<DifficultyTier, string> = {
+  FOUNDATIONAL: "Foundational",
+  STANDARD: "Standard",
+  CHALLENGE: "Challenge",
+};
 
 interface VocabWord {
   wordId: string;
@@ -119,6 +126,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
   const [attempts, setAttempts] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [moduleAccuracy, setModuleAccuracy] = useState<number | null>(null);
+  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier | null>(null);
   const [nextWordError, setNextWordError] = useState<unknown>(null);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState<unknown>(null);
@@ -311,6 +319,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
         if (step === "gamitin") {
           const res = await api.get(`/vocabulary/gamitin/${word.wordId}`);
           if (optionsRequestRef.current !== requestId) return;
+          setDifficultyTier(res.data.difficultyTier ?? null);
           setGamitinSentence(res.data.sentenceTemplate);
           setGamitinCorrectWord(res.data.correctWord);
 
@@ -331,6 +340,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             `/vocabulary/match/${word.wordId}?step=${step}`,
           );
           if (optionsRequestRef.current !== requestId) return;
+          setDifficultyTier(res.data.difficultyTier ?? null);
           const mappedOptions = res.data.options.map(
             (o: { wordId: string; word: string; imageUrl: string }) => ({
               id: o.wordId,
@@ -684,6 +694,11 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           />
           {/* Accuracy is a separate number: the bar only moves forward. */}
           <AccuracyChip accuracy={moduleAccuracy} />
+          {difficultyTier && (
+            <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+              {TIER_LABELS[difficultyTier]}
+            </Badge>
+          )}
         </div>
       </div>
 

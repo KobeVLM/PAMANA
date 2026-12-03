@@ -131,6 +131,27 @@ public class SyllableControllerTest {
         }
 
         @Test
+        public void testGetSyllableSetRespectsDifficultyTiers() throws Exception {
+                mockMvc.perform(get("/api/syllables/set")
+                                .header("Authorization", "Bearer " + token)
+                                .param("subLevel", "pagsama")
+                                .param("setId", "1")
+                                .param("tier", "FOUNDATIONAL"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("FOUNDATIONAL")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+
+                mockMvc.perform(get("/api/syllables/set")
+                                .header("Authorization", "Bearer " + token)
+                                .param("subLevel", "kilalanin")
+                                .param("setId", "1")
+                                .param("tier", "CHALLENGE"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+        }
+
+        @Test
         public void testModuleCompletionUnlocksModule2WhenScoreRoundsUpTo80() throws Exception {
                 // 1. pagsama: sets 1-2 (1 wrong, 1 right -> 50%), sets 3-5 (100%) -> avg = 80.0%
                 for (int i = 1; i <= 2; i++) {

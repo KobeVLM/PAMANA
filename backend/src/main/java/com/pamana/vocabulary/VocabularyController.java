@@ -84,22 +84,25 @@ public class VocabularyController {
     public ResponseEntity<MatchOptionsResponse> getMatchOptions(
             @PathVariable UUID wordId,
             @RequestParam String step,
+            @RequestParam(required = false) String tier,
             Principal principal) {
         UUID userId = UUID.fromString(principal.getName());
-        log.info("REST API: Fetch match options for word: {}, step: {}, user: {}", wordId, step, userId);
+        log.info("REST API: Fetch match options for word: {}, step: {}, tier: {}", wordId, step, tier);
 
-        MatchOptionsResponse response = vocabularyService.getMatchOptions(wordId, step, userId);
+        MatchOptionsResponse response = vocabularyService.getMatchOptions(wordId, step, userId, tier);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/vocabulary/gamitin/{wordId}")
     @PreAuthorize("hasRole('LEARNER')")
     public ResponseEntity<DialogueResponse> getGamitinDialogue(
-            @PathVariable UUID wordId, Principal principal) {
+            @PathVariable UUID wordId,
+            @RequestParam(required = false) String tier,
+            Principal principal) {
         UUID userId = UUID.fromString(principal.getName());
-        log.info("REST API: Fetch Gamitin dialogue completion details for word: {}, user: {}", wordId, userId);
+        log.info("REST API: Fetch Gamitin dialogue completion details for word: {}, tier: {}", wordId, tier);
 
-        DialogueResponse response = vocabularyService.getGamitinDialogue(wordId, userId);
+        DialogueResponse response = vocabularyService.getGamitinDialogue(wordId, userId, tier);
         return ResponseEntity.ok(response);
     }
 

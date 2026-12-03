@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import api from '@/lib/api'
-import type { User, AuthContextType } from '@/types'
+import type { User, AuthContextType, DifficultyPreference } from '@/types'
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
@@ -18,9 +18,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const parsed: User = JSON.parse(storedUser)
         setToken(storedToken)
         setUser(parsed)
-        if (parsed.gender) {
-          localStorage.setItem('pamana_character', parsed.gender)
-        }
       } else if (storedUser === 'undefined' || storedUser === '{}') {
         sessionStorage.removeItem('pamana_token')
         sessionStorage.removeItem('pamana_user')
@@ -38,10 +35,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { token: jwt, user: userData } = response.data
     sessionStorage.setItem('pamana_token', jwt)
     sessionStorage.setItem('pamana_user', JSON.stringify(userData))
-    if (userData.gender) {
-      localStorage.setItem('pamana_character', userData.gender)
-      window.dispatchEvent(new Event('pamana_settings_changed'))
-    }
+    window.dispatchEvent(new Event('pamana_settings_changed'))
     setToken(jwt)
     setUser(userData)
   }, [])
@@ -78,7 +72,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updatedUser: User = response.data
     sessionStorage.setItem('pamana_user', JSON.stringify(updatedUser))
     if (gender) {
-      localStorage.setItem('pamana_character', gender)
       window.dispatchEvent(new Event('pamana_settings_changed'))
     }
     setUser(updatedUser)
@@ -92,8 +85,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null)
   }, [])
 
+  const updatePreferredDifficulty = useCallback(async (preferredDifficulty: DifficultyPreference) => {
+    const response = await api.put<User>('/preferences/difficulty', { preferredDifficulty })
+    sessionStorage.setItem('pamana_user', JSON.stringify(response.data))
+    setUser(response.data)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, updateProfile, logout, updatePreferredDifficulty }}>
       {children}
     </AuthContext.Provider>
   )

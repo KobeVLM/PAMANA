@@ -6,9 +6,9 @@ import com.pamana.syllable.dto.SyllableProgressResponse;
 import com.pamana.syllable.dto.SyllableSetResponse;
 import com.pamana.syllable.dto.SyllableStatusResponse;
 import com.pamana.common.BaseGameService;
-
+import com.pamana.common.DifficultyResolver;
+import com.pamana.common.DifficultyTier;
 import com.pamana.adaptive.AdaptiveTier;
-import com.pamana.adaptive.AdaptiveTierResolver;
 import com.pamana.adaptive.ContentBankItem;
 import com.pamana.adaptive.ContentBankRepository;
 import com.pamana.adaptive.SyllableContent;
@@ -38,17 +38,21 @@ public class SyllableService extends BaseGameService {
 
     private static final Logger log = LoggerFactory.getLogger(SyllableService.class);
     private final SyllableProgressRepository syllableProgressRepository;
+    private final SyllableItemRepository syllableItemRepository;
+    private final DifficultyResolver difficultyResolver;
     private final AnswerEventService answerEventService;
-    private final AdaptiveTierResolver adaptiveTierResolver;
     private final ContentBankRepository contentBankRepository;
 
-    public SyllableService(SyllableProgressRepository syllableProgressRepository,
+    public SyllableService(
+            SyllableProgressRepository syllableProgressRepository,
+            SyllableItemRepository syllableItemRepository,
+            DifficultyResolver difficultyResolver,
             AnswerEventService answerEventService,
-            AdaptiveTierResolver adaptiveTierResolver,
             ContentBankRepository contentBankRepository) {
         this.syllableProgressRepository = syllableProgressRepository;
+        this.syllableItemRepository = syllableItemRepository;
+        this.difficultyResolver = difficultyResolver;
         this.answerEventService = answerEventService;
-        this.adaptiveTierResolver = adaptiveTierResolver;
         this.contentBankRepository = contentBankRepository;
     }
 
@@ -77,18 +81,17 @@ public class SyllableService extends BaseGameService {
         progress.setAccuracy(BigDecimal.valueOf(calculatedAccuracy).setScale(2, RoundingMode.HALF_UP));
         syllableProgressRepository.save(progress);
 
-        // Record which adaptive tier was actually served, alongside the answer.
-        AdaptiveTier tier = adaptiveTierResolver.forSyllables(userId);
+        DifficultyTier tier = difficultyResolver.resolveForSyllable(userId, null);
         answerEventService.record(
                 userId,
                 runId,
                 AnswerEventService.ACTIVITY_MODULE,
-                AdaptiveTierResolver.ITEM_TYPE_SYLLABLE,
+                "syllable_set",
                 subLevel + ":" + setId,
                 subLevel,
                 1,
                 isCorrect,
-                tier.value());
+                tier.name());
 
         // Standard logic: advance to the next set when they get it correct
         Integer nextSetId = setId;
@@ -185,87 +188,105 @@ public class SyllableService extends BaseGameService {
         return pagsama && pakinggan && kilalanin && rhyming;
     }
 
-    /**
-     * Builds one syllable question for the learner's adaptive tier.
-     *
-     * <p>The target (consonant, vowel, word and audio) is still derived exactly
-     * as before via {@link SyllableContent}; only the distractor pool changes.
-     * STANDARD uses the legacy pool so existing gameplay is unchanged.
-     */
+    /** Builds one syllable question from the Content Bank for the learner's tier. */
     @Transactional(readOnly = true)
     public SyllableSetResponse getSyllableSet(String subLevel, int setId, UUID userId) {
-        AdaptiveTier tier = adaptiveTierResolver.forSyllables(userId);
-        log.info("Generating syllable set for subLevel: {}, setId: {}, tier: {}", subLevel, setId, tier);
+        return getSyllableSet(subLevel, setId, userId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public SyllableSetResponse getSyllableSet(String subLevel, int setId, UUID userId, String requestedTier) {
+        log.info("Fetching syllable set from Content Bank: subLevel={}, setId={}, tier={}", subLevel, setId, requestedTier);
+        SyllableItem item = syllableItemRepository.findBySubLevelAndSetId(subLevel, setId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Syllable item not found for subLevel=" + subLevel + ", setId=" + setId));
+
+        DifficultyTier tier = difficultyResolver.resolveForSyllable(userId, requestedTier);
+        boolean usesAdaptiveTier = requestedTier == null || requestedTier.isBlank()
+                || "AUTO".equalsIgnoreCase(requestedTier.trim());
+        boolean useAdaptiveBank = usesAdaptiveTier && !difficultyResolver.hasUserPreferredTier(userId);
 
         SyllableSetResponse response = new SyllableSetResponse();
         response.setSetId(setId);
         response.setSubLevel(subLevel);
-
-        String vowel = SyllableContent.vowel(setId);
-        String targetConsonant = SyllableContent.shuffledConsonants(setId, subLevel).get(0);
-        String targetSyllable = SyllableContent.targetSyllable(subLevel, setId);
-
-        if (SyllableContent.isWordContext(subLevel)) {
-            // kilalanin / rhyming: listen to a word and find its first syllable.
-            String word = SyllableContent.contextWord(subLevel, setId);
-            response.setTargetSyllable(targetSyllable.toUpperCase());
-            response.setAudioUrl("/audio/words/" + word + ".mp3");
+        response.setDifficultyTier(tier);
+        String target;
+        if (useAdaptiveBank) {
+            String vowel = SyllableContent.vowel(setId);
+            String consonant = SyllableContent.shuffledConsonants(setId, subLevel).get(0);
+            target = SyllableContent.targetSyllable(subLevel, setId);
+            if (SyllableContent.isWordContext(subLevel)) {
+                response.setTargetSyllable(target.toUpperCase());
+                response.setAudioUrl("/audio/words/" + SyllableContent.contextWord(subLevel, setId) + ".mp3");
+            } else {
+                response.setConsonant(consonant.toUpperCase());
+                response.setVowel(vowel.toUpperCase());
+                response.setTargetSyllable(target.toUpperCase());
+                response.setConsonantAudioUrl("/audio/phonemes/" + consonant + ".mp3");
+                response.setVowelAudioUrl("/audio/phonemes/" + vowel + ".mp3");
+                response.setAudioUrl("/audio/syllables/" + target + ".mp3");
+            }
         } else {
-            response.setConsonant(targetConsonant.toUpperCase());
-            response.setVowel(vowel.toUpperCase());
-            response.setTargetSyllable(targetSyllable.toUpperCase());
-            response.setConsonantAudioUrl("/audio/phonemes/" + targetConsonant + ".mp3");
-            response.setVowelAudioUrl("/audio/phonemes/" + vowel + ".mp3");
-            response.setAudioUrl("/audio/syllables/" + targetSyllable + ".mp3");
+            target = item.getTargetSyllable().toLowerCase(Locale.ROOT);
+            response.setConsonant(item.getConsonant());
+            response.setVowel(item.getVowel());
+            response.setTargetSyllable(item.getTargetSyllable());
+            response.setAudioUrl(item.getAudioUrl());
+            response.setConsonantAudioUrl(item.getConsonantAudioUrl());
+            response.setVowelAudioUrl(item.getVowelAudioUrl());
         }
 
         List<SyllableSetResponse.Option> options = new ArrayList<>();
-        options.add(new SyllableSetResponse.Option(targetSyllable.toLowerCase(), targetSyllable.toUpperCase()));
-        for (String distractor : tieredDistractorLabels(subLevel, setId, tier)) {
-            options.add(new SyllableSetResponse.Option(distractor.toLowerCase(), distractor.toUpperCase()));
-        }
+        options.add(new SyllableSetResponse.Option(target.toLowerCase(Locale.ROOT), target.toUpperCase()));
 
-        // The tier is part of the seed: options stay stable while the learner's
-        // tier does, and rearrange when the dispatcher changes the tier.
+        List<String> distractors = distractorLabels(item, subLevel, setId, tier, target, useAdaptiveBank);
+        for (String distractor : distractors) {
+            if (options.size() < 4) {
+                options.add(new SyllableSetResponse.Option(distractor, distractor.toUpperCase()));
+            }
+        }
         long seed = setId + subLevel.hashCode() + tier.hashCode();
         Collections.shuffle(options, new Random(seed));
-
         response.setOptions(options);
         return response;
     }
 
-    /**
-     * Distractor labels for one item at the learner's tier, read from the
-     * Content Bank. A missing or stale pool falls back to the deterministic
-     * {@link TieredDistractors} rule so a partially migrated database still
-     * serves playable questions.
-     */
-    private List<String> tieredDistractorLabels(String subLevel, int setId, AdaptiveTier tier) {
-        String target = SyllableContent.targetSyllable(subLevel, setId);
-        Optional<ContentBankItem> pool = contentBankRepository.findByActivityAndItemKeyAndDifficultyTier(
-                TieredDistractors.ACTIVITY_SYLLABLE,
-                subLevel + ":" + setId,
-                tier.value());
+    private List<String> distractorLabels(
+            SyllableItem item,
+            String subLevel,
+            int setId,
+            DifficultyTier tier,
+            String target,
+            boolean useAdaptiveBank) {
+        List<String> labels;
 
-        List<String> labels = pool.isPresent()
-                ? Arrays.asList(pool.get().getDistractors().split(","))
-                : TieredDistractors.forSyllable(subLevel, setId, tier);
+        if (useAdaptiveBank) {
+            AdaptiveTier adaptiveTier = AdaptiveTier.valueOf(tier.name());
+            Optional<ContentBankItem> pool = contentBankRepository.findByActivityAndItemKeyAndDifficultyTier(
+                    TieredDistractors.ACTIVITY_SYLLABLE,
+                    subLevel + ":" + setId,
+                    adaptiveTier.value());
+            labels = pool.map(contentBankItem -> Arrays.asList(contentBankItem.getDistractors().split(",")))
+                    .orElseGet(() -> TieredDistractors.forSyllable(subLevel, setId, adaptiveTier));
+        } else {
+            labels = Arrays.asList(item.getDistractorsForTier(tier).split(","));
+        }
 
         Set<String> unique = new LinkedHashSet<>();
         addValidDistractors(unique, labels, target);
-        if (unique.size() < TieredDistractors.OPTION_COUNT) {
-            addValidDistractors(unique, TieredDistractors.forSyllable(subLevel, setId, tier), target);
+        if (unique.size() < 3) {
+            addValidDistractors(unique, Arrays.asList(item.getDistractorsForTier(tier).split(",")), target);
         }
         return new ArrayList<>(unique);
     }
 
     private void addValidDistractors(Set<String> into, List<String> labels, String target) {
         for (String label : labels) {
-            if (into.size() >= TieredDistractors.OPTION_COUNT) {
+            if (into.size() >= 3) {
                 return;
             }
             String normalized = label.trim().toLowerCase(Locale.ROOT);
-            if (!normalized.isEmpty() && !normalized.equals(target)) {
+            if (!normalized.isEmpty() && !normalized.equalsIgnoreCase(target)) {
                 into.add(normalized);
             }
         }

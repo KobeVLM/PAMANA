@@ -168,7 +168,8 @@ public class AuthService {
                 user.getEmail(),
                 user.getRole(),
                 user.getGender(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getPreferredDifficulty()
         );
     }
 }

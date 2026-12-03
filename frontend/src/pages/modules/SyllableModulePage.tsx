@@ -12,6 +12,7 @@ import { AudioPlayer } from '@/components/game/AudioPlayer'
 import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { BilingualText } from '@/components/common/BilingualText'
+import { Badge } from '@/components/ui/badge'
 import { useAudioElement, useSfx } from '@/hooks/useGameAudio'
 import { useAnswerProgress } from '@/hooks/useAnswerProgress'
 import { useFocusView } from '@/hooks/useFocusView'
@@ -27,6 +28,7 @@ import { createRunId } from '@/lib/runId'
 import { ArrowLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import bgmAudioFile from '@/components/music/ig-bgmusic.mp3'
+import type { DifficultyTier } from '@/types'
 
 type SubLevel = 'pagsama' | 'pakinggan' | 'kilalanin' | 'rhyming'
 
@@ -40,6 +42,13 @@ interface SyllableSet {
   audioUrl: string
   consonantAudioUrl?: string
   vowelAudioUrl?: string
+  difficultyTier?: DifficultyTier
+}
+
+const TIER_LABELS: Record<DifficultyTier, string> = {
+  FOUNDATIONAL: 'Foundational',
+  STANDARD: 'Standard',
+  CHALLENGE: 'Challenge',
 }
 
 interface SyllableStatus {
@@ -529,6 +538,11 @@ export const SyllableModulePage: React.FC = () => {
             }
           />
           <AccuracyChip accuracy={status?.moduleAccuracy ?? null} />
+          {currentSet.difficultyTier && (
+            <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+              {TIER_LABELS[currentSet.difficultyTier]}
+            </Badge>
+          )}
         </div>
       </div>
 

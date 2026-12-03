@@ -1,7 +1,6 @@
 package com.pamana.vocabulary.dto;
 
-import com.pamana.vocabulary.dto.MatchOptionsResponse;
-
+import com.pamana.common.DifficultyTier;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +9,7 @@ public class MatchOptionsResponse {
     private String targetWord;
     private String targetImageUrl;
     private String targetAudioUrl;
+    private DifficultyTier difficultyTier;
     private List<OptionItem> options;
 
     public MatchOptionsResponse() {
@@ -54,6 +54,14 @@ public class MatchOptionsResponse {
 
     public void setTargetAudioUrl(String targetAudioUrl) {
         this.targetAudioUrl = targetAudioUrl;
+    }
+
+    public DifficultyTier getDifficultyTier() {
+        return difficultyTier;
+    }
+
+    public void setDifficultyTier(DifficultyTier difficultyTier) {
+        this.difficultyTier = difficultyTier;
     }
 
     public List<OptionItem> getOptions() {
