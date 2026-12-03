@@ -63,10 +63,11 @@ public class SyllableController {
     public ResponseEntity<com.pamana.syllable.dto.SyllableSetResponse> getSyllableSet(
             @RequestParam String subLevel,
             @RequestParam int setId,
+            @RequestParam(required = false) String tier,
             Principal principal) {
         UUID userId = UUID.fromString(principal.getName());
-        log.info("REST API Request: Fetch Syllable set for user: {}, subLevel: {}, setId: {}", userId, subLevel, setId);
-        com.pamana.syllable.dto.SyllableSetResponse response = syllableService.getSyllableSet(subLevel, setId, userId);
+        log.info("REST API Request: Fetch Syllable set for user: {}, subLevel: {}, setId: {}, tier: {}", userId, subLevel, setId, tier);
+        com.pamana.syllable.dto.SyllableSetResponse response = syllableService.getSyllableSet(subLevel, setId, userId, tier);
         return ResponseEntity.ok(response);
     }
 }

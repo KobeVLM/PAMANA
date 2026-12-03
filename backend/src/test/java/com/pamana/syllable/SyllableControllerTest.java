@@ -129,4 +129,25 @@ public class SyllableControllerTest {
                                 .andExpect(jsonPath("$.complete", is(true)))
                                 .andExpect(jsonPath("$.module2Unlocked", is(true)));
         }
+
+        @Test
+        public void testGetSyllableSetRespectsDifficultyTiers() throws Exception {
+                mockMvc.perform(get("/api/syllables/set")
+                                .header("Authorization", "Bearer " + token)
+                                .param("subLevel", "pagsama")
+                                .param("setId", "1")
+                                .param("tier", "FOUNDATIONAL"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("FOUNDATIONAL")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+
+                mockMvc.perform(get("/api/syllables/set")
+                                .header("Authorization", "Bearer " + token)
+                                .param("subLevel", "kilalanin")
+                                .param("setId", "1")
+                                .param("tier", "CHALLENGE"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+        }
 }

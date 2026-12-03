@@ -7,6 +7,8 @@ import com.pamana.syllable.dto.SyllableProgressResponse;
 import com.pamana.syllable.dto.SyllableSetResponse;
 import com.pamana.syllable.dto.SyllableStatusResponse;
 import com.pamana.common.BaseGameService;
+import com.pamana.common.DifficultyResolver;
+import com.pamana.common.DifficultyTier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,9 +26,16 @@ public class SyllableService extends BaseGameService {
 
     private static final Logger log = LoggerFactory.getLogger(SyllableService.class);
     private final SyllableProgressRepository syllableProgressRepository;
+    private final SyllableItemRepository syllableItemRepository;
+    private final DifficultyResolver difficultyResolver;
 
-    public SyllableService(SyllableProgressRepository syllableProgressRepository) {
+    public SyllableService(
+            SyllableProgressRepository syllableProgressRepository,
+            SyllableItemRepository syllableItemRepository,
+            DifficultyResolver difficultyResolver) {
         this.syllableProgressRepository = syllableProgressRepository;
+        this.syllableItemRepository = syllableItemRepository;
+        this.difficultyResolver = difficultyResolver;
     }
 
     @Transactional
@@ -151,100 +160,41 @@ public class SyllableService extends BaseGameService {
 
     @Transactional(readOnly = true)
     public SyllableSetResponse getSyllableSet(String subLevel, int setId, UUID userId) {
-        log.info("Generating syllable set for subLevel: {}, setId: {}", subLevel, setId);
+        return getSyllableSet(subLevel, setId, userId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public SyllableSetResponse getSyllableSet(String subLevel, int setId, UUID userId, String requestedTier) {
+        log.info("Fetching syllable set from Content Bank: subLevel={}, setId={}, tier={}", subLevel, setId, requestedTier);
+        SyllableItem item = syllableItemRepository.findBySubLevelAndSetId(subLevel, setId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Syllable item not found for subLevel=" + subLevel + ", setId=" + setId));
+
+        DifficultyTier tier = difficultyResolver.resolveForSyllable(userId, requestedTier);
+
         SyllableSetResponse response = new SyllableSetResponse();
         response.setSetId(setId);
         response.setSubLevel(subLevel);
+        response.setDifficultyTier(tier);
+        response.setConsonant(item.getConsonant());
+        response.setVowel(item.getVowel());
+        response.setTargetSyllable(item.getTargetSyllable());
+        response.setAudioUrl(item.getAudioUrl());
+        response.setConsonantAudioUrl(item.getConsonantAudioUrl());
+        response.setVowelAudioUrl(item.getVowelAudioUrl());
 
         List<SyllableSetResponse.Option> options = new ArrayList<>();
-        
-        String[] consonantsList = {"b", "d", "g", "h", "k", "l", "m", "n", "ng", "p", "r", "s", "t", "w", "y"};
-        String[] vowelsList = {"a", "e", "i", "o", "u"};
-        
-        int vIdx = (setId - 1) % vowelsList.length;
-        String vowel = vowelsList[vIdx];
-        
-        List<String> cons = new ArrayList<>(java.util.Arrays.asList(consonantsList));
-        java.util.Collections.shuffle(cons, new java.util.Random(setId + subLevel.hashCode())); 
-        
-        String targetConsonant = cons.get(0);
-        String targetSyllable = targetConsonant + vowel;
+        String target = item.getTargetSyllable();
+        options.add(new SyllableSetResponse.Option(target.toLowerCase(), target.toUpperCase()));
 
-        if ("pagsama".equals(subLevel) || "pakinggan".equals(subLevel)) {
-            response.setConsonant(targetConsonant.toUpperCase());
-            response.setVowel(vowel.toUpperCase());
-            response.setTargetSyllable(targetSyllable.toUpperCase());
-            
-            response.setConsonantAudioUrl("/audio/phonemes/" + targetConsonant + ".mp3");
-            response.setVowelAudioUrl("/audio/phonemes/" + vowel + ".mp3");
-            response.setAudioUrl("/audio/syllables/" + targetSyllable + ".mp3");
-            
-            options.add(new SyllableSetResponse.Option(targetSyllable.toLowerCase(), targetSyllable.toUpperCase()));
-            
-            if ("pagsama".equals(subLevel)) {
-                int added = 1;
-                for (String v : vowelsList) {
-                    if (added >= 4) break;
-                    if (!v.equals(vowel)) {
-                        String opt = targetConsonant + v;
-                        options.add(new SyllableSetResponse.Option(opt.toLowerCase(), opt.toUpperCase()));
-                        added++;
-                    }
-                }
-            } else {
-                for (int i = 1; i < 4; i++) {
-                    String opt = cons.get(i) + vowel;
-                    options.add(new SyllableSetResponse.Option(opt.toLowerCase(), opt.toUpperCase()));
-                }
+        String[] distractors = item.getDistractorsForTier(tier).split(",");
+        for (String raw : distractors) {
+            String d = raw.trim();
+            if (!d.isEmpty() && !d.equalsIgnoreCase(target) && options.size() < 4) {
+                options.add(new SyllableSetResponse.Option(d.toLowerCase(), d.toUpperCase()));
             }
-            java.util.Collections.shuffle(options);
-        } else if ("kilalanin".equals(subLevel)) {
-            String[] words = {"mata", "bahay", "tatay", "nanay", "bibig"};
-            String[] targetSylls = {"ma", "ba", "ta", "na", "bi"};
-            int index = (setId - 1) % words.length;
-            String word = words[index];
-            String targetSyll = targetSylls[index];
-            
-            response.setTargetSyllable(targetSyll.toUpperCase());
-            response.setAudioUrl("/audio/words/" + word + ".mp3");
-            
-            options.add(new SyllableSetResponse.Option(targetSyll.toLowerCase(), targetSyll.toUpperCase()));
-            int added = 0;
-            for (int i = 0; i < cons.size(); i++) {
-                if (added >= 3) break;
-                // For kilalanin, we generate distractors ending in 'a' (or 'i' if target ends in 'i')
-                String distractorVowel = targetSyll.substring(targetSyll.length() - 1);
-                String opt = cons.get(i) + distractorVowel;
-                if (!opt.equalsIgnoreCase(targetSyll)) {
-                    options.add(new SyllableSetResponse.Option(opt.toLowerCase(), opt.toUpperCase()));
-                    added++;
-                }
-            }
-            java.util.Collections.shuffle(options);
-        } else if ("rhyming".equals(subLevel)) {
-            String[] words = {"mata", "lola", "lolo", "tenga", "kuya"};
-            String[] targetSylls = {"ta", "la", "lo", "nga", "ya"};
-            int index = (setId - 1) % words.length;
-            String word = words[index];
-            String targetSyll = targetSylls[index];
-            
-            response.setTargetSyllable(targetSyll.toUpperCase());
-            response.setAudioUrl("/audio/words/" + word + ".mp3");
-            
-            options.add(new SyllableSetResponse.Option(targetSyll.toLowerCase(), targetSyll.toUpperCase()));
-            int added = 0;
-            for (int i = 0; i < cons.size(); i++) {
-                if (added >= 3) break;
-                String distractorVowel = targetSyll.substring(targetSyll.length() - 1);
-                String opt = cons.get(i) + distractorVowel;
-                if (!opt.equalsIgnoreCase(targetSyll)) {
-                    options.add(new SyllableSetResponse.Option(opt.toLowerCase(), opt.toUpperCase()));
-                    added++;
-                }
-            }
-            java.util.Collections.shuffle(options);
         }
-
+        java.util.Collections.shuffle(options);
         response.setOptions(options);
         return response;
     }
