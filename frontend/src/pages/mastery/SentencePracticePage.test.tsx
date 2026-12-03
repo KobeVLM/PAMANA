@@ -1,13 +1,15 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import api from "@/lib/api"
 import { SentencePracticePage } from "./SentencePracticePage"
+import { SentenceModulePage } from "@/pages/modules/SentenceModulePage"
 
-const { mockNavigate, mockReplay, mockPlayWrong } = vi.hoisted(() => ({
+const { mockNavigate, mockReplay, mockPlayWrong, mockPlayAudio } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockReplay: vi.fn(),
   mockPlayWrong: vi.fn(),
+  mockPlayAudio: vi.fn(),
 }))
 
 vi.mock("@/lib/api", () => ({
@@ -19,7 +21,10 @@ vi.mock("@/contexts/AuthContext", () => ({
 }))
 
 vi.mock("@/contexts/AudioContext", () => ({
-  useAudio: () => ({ stopAudio: vi.fn() }),
+  useAudio: () => ({
+    stopAudio: vi.fn(),
+    playAudio: mockPlayAudio,
+  }),
 }))
 
 vi.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }))
@@ -47,6 +52,58 @@ const mockGet = api.get as Mock
 const mockPost = api.post as Mock
 const submit = () => screen.getByRole("button", { name: "Isumite" })
 const retry = () => screen.getByRole("button", { name: /Subukan Ulit/i })
+
+describe("SentenceModulePage", () => {
+  beforeEach(() => {
+    mockGet.mockReset()
+    mockPost.mockReset()
+    mockPlayAudio.mockReset()
+    window.localStorage.clear()
+    document.documentElement.classList.remove("pamana-focus")
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith("/modules/progress/")) {
+        return Promise.resolve({ data: [{ moduleNumber: 4, isComplete: true }] })
+      }
+      if (url.startsWith("/sentences/task")) {
+        return Promise.resolve({ status: 200, data: task })
+      }
+      return Promise.resolve({ data: null })
+    })
+    mockPost.mockResolvedValue({ data: {} })
+    mockPlayAudio.mockResolvedValue(undefined)
+  })
+
+  it("requires Subukan Ulit after a wrong answer and keeps the current tile order", async () => {
+    const user = userEvent.setup()
+    render(<SentenceModulePage />)
+
+    await screen.findByRole("group", { name: /Mga salita ng pangungusap/i })
+    await user.click(screen.getByRole("button", { name: /Skip/i }))
+
+    const tile = screen.getByRole("button", { name: "ay" })
+    await user.click(tile)
+    await user.click(screen.getByRole("button", { name: "pusa" }))
+    const tileOrderBeforeSubmit = within(
+      screen.getByRole("group", { name: /Mga salita ng pangungusap/i }),
+    )
+      .getAllByRole("button")
+      .map((button) => button.textContent?.trim())
+    await user.click(screen.getByRole("button", { name: "Submit Answer" }))
+
+    const retryButton = await screen.findByRole("button", { name: /Subukan Ulit/i })
+    expect(tile).toBeDisabled()
+    expect(retryButton).toBeEnabled()
+
+    await user.click(retryButton)
+    expect(screen.getByRole("button", { name: "ay" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Submit Answer" })).toBeEnabled()
+    expect(
+      within(screen.getByRole("group", { name: /Mga salita ng pangungusap/i }))
+        .getAllByRole("button")
+        .map((button) => button.textContent?.trim()),
+    ).toEqual(tileOrderBeforeSubmit)
+  }, 20000)
+})
 
 describe("SentencePracticePage", () => {
   beforeEach(() => {

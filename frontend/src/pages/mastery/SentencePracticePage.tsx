@@ -26,6 +26,7 @@ import { scaffoldStage } from '@/lib/scaffolding'
 import api from '@/lib/api'
 import type { ModuleProgress } from '@/types'
 import { ArrowLeft, ChevronRight, MousePointerClick, Undo2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 export interface SentenceTask {
   taskId: string
@@ -52,10 +53,10 @@ const PIN_MESSAGE = bi(
 const MAX_ROUNDS = 3
 
 const STEP_LABELS: Record<string, string> = {
-  pakinggan: "1. Pakinggan",
-  kilalanin: "2. Kilalanin",
-  basahin: "3. Basahin",
-  gamitin: "4. Gamitin",
+  pakinggan: '1. Pakinggan',
+  kilalanin: '2. Kilalanin',
+  basahin: '3. Basahin',
+  gamitin: '4. Gamitin',
 }
 
 const toTiles = (words: string[]): WordTile[] =>
@@ -101,13 +102,15 @@ export const SentencePracticePage: React.FC = () => {
   })
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<unknown>(null)
-  const [isNoTasks, setIsNoTasks] = useState(false) // 👈 NEW STATE for empty response
+  const [isNoTasks, setIsNoTasks] = useState(false)
 
   useScrollToTop(String(round))
 
   // Cleanup audio on unmount
   useEffect(() => {
-    return () => { stopAudio() }
+    return () => {
+      stopAudio()
+    }
   }, [stopAudio])
 
   // Route guard: Module 4 must be complete first.
@@ -121,7 +124,7 @@ export const SentencePracticePage: React.FC = () => {
   const loadTask = useCallback(async () => {
     setIsLoading(true)
     setLoadError(null)
-    setIsNoTasks(false) // reset
+    setIsNoTasks(false)
     try {
       const guard = await checkPrerequisite()
       if (!guard.allowed) {
@@ -133,14 +136,17 @@ export const SentencePracticePage: React.FC = () => {
         params: { tier: 1 },
       })
 
-      // 👇 FIX: If backend returns 204 or null, it means all tasks are done
       if (res.status === 204 || !res.data) {
         setIsNoTasks(true)
         return
       }
 
       const data = res.data
-      if (!data?.taskId || !Array.isArray(data.correctOrder) || data.correctOrder.length === 0) {
+      if (
+        !data?.taskId ||
+        !Array.isArray(data.correctOrder) ||
+        data.correctOrder.length === 0
+      ) {
         throw new Error('Malformed sentence task response')
       }
       setTask(data)
@@ -203,7 +209,10 @@ export const SentencePracticePage: React.FC = () => {
 
   const playVictorySound = useCallback(() => {
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext
       if (!AudioCtx) return
       const ctx = new AudioCtx()
       const now = ctx.currentTime
@@ -223,7 +232,9 @@ export const SentencePracticePage: React.FC = () => {
 
       playTone(783.99, now, 0.2)
       playTone(1046.5, now + 0.1, 0.3)
-    } catch { /* ignored */ }
+    } catch {
+      /* ignored */
+    }
   }, [])
 
   const handleSelectWord = useCallback(
@@ -265,7 +276,8 @@ export const SentencePracticePage: React.FC = () => {
   const handleSubmit = () => {
     if (!task || submitted || showGesture) return
 
-    const correct = arranged.map((i) => i.word).join(' ') === task.correctOrder.join(' ')
+    const correct =
+      arranged.map((i) => i.word).join(' ') === task.correctOrder.join(' ')
     answerProgress.recordAnswer(task.taskId, correct, 'tier1')
     setIsCorrect(correct)
     setSubmitted(true)
@@ -359,15 +371,19 @@ export const SentencePracticePage: React.FC = () => {
     )
   }
 
-  // 👇 NEW: Empty State if all tasks are done
   if (isNoTasks || (!isLoading && !task)) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-8 max-w-sm text-center shadow-2xl border-b-8 border-gray-200">
-          <div className="text-6xl mb-4" aria-hidden="true">🎉</div>
-          <h2 className="mb-2 font-heading text-2xl font-bold text-[#2b5c3b]">Wala nang Gawain!</h2>
+          <div className="text-6xl mb-4" aria-hidden="true">
+            🎉
+          </div>
+          <h2 className="mb-2 font-heading text-2xl font-bold text-[#2b5c3b]">
+            Wala nang Gawain!
+          </h2>
           <p className="text-[#3f7d52] mb-6">
-            Natapos mo na ang lahat ng sentence tasks. Magpatuloy sa ibang module o bumalik sa Home.
+            Natapos mo na ang lahat ng sentence tasks. Magpatuloy sa ibang
+            module o bumalik sa Home.
           </p>
           <button
             onClick={() => navigate('/home')}
@@ -413,8 +429,8 @@ export const SentencePracticePage: React.FC = () => {
   if (!task) return null
 
   // Visual steps
-  const steps = ["pakinggan", "kilalanin", "basahin", "gamitin"]
-  const currentStepIndex = 3; // Hardcoded to "gamitin" for this practice mode
+  const steps = ['pakinggan', 'kilalanin', 'basahin', 'gamitin']
+  const currentStepIndex = 3
   const stage = scaffoldStage(wrongAttempts)
 
   return (
@@ -422,11 +438,14 @@ export const SentencePracticePage: React.FC = () => {
       className="relative h-screen w-full bg-cover bg-center flex flex-col font-sans overflow-hidden"
       style={{ backgroundImage: "url('/images/module-bg/m-House.jpg')" }}
     >
-      <div data-decorative className="absolute inset-0 bg-black/15 z-0 pointer-events-none" />
+      <div
+        data-decorative
+        className="absolute inset-0 bg-black/15 z-0 pointer-events-none"
+      />
 
       {/* Top Bar: title centred, controls left, HUD upper right. */}
-      <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
-        <div className="flex flex-col items-start gap-3 z-30">
+      <div className="relative w-full z-20 flex justify-between items-start px-4 pt-3 pb-1 md:px-6 md:pt-4 md:pb-2 min-h-[90px] md:min-h-[116px]">
+        <div className="flex flex-col items-start gap-2.5 z-30">
           <button
             onClick={() => navigate('/home')}
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
@@ -438,25 +457,28 @@ export const SentencePracticePage: React.FC = () => {
         </div>
 
         {/* Center: Title (decorative in Focus View) */}
-        <div data-decorative className="absolute left-1/2 -translate-x-1/2 top-0 md:top-2 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight">
+        <div
+          data-decorative
+          className="absolute left-1/2 -translate-x-1/2 top-0 md:top-2 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight"
+        >
           <h1
             className="text-3xl md:text-5xl lg:text-6xl font-black text-center tracking-wide"
             style={{
-              color: "#FFD700",
-              WebkitTextStroke: "3px black",
-              paintOrder: "stroke fill",
-              textShadow: "0 4px 4px rgba(0,0,0,0.4)",
+              color: '#FFD700',
+              WebkitTextStroke: '3px black',
+              paintOrder: 'stroke fill',
+              textShadow: '0 4px 4px rgba(0,0,0,0.4)',
             }}
           >
             Pagsasanay:
           </h1>
           <h1
-            className="text-2xl md:text-4xl lg:text-5xl font-black text-center tracking-wide mt-1 md:mt-2"
+            className="text-2xl md:text-4xl lg:text-5xl font-black text-center tracking-wide mt-0.5 md:mt-1"
             style={{
-              color: "#FFD700",
-              WebkitTextStroke: "3px black",
-              paintOrder: "stroke fill",
-              textShadow: "0 4px 4px rgba(0,0,0,0.4)",
+              color: '#FFD700',
+              WebkitTextStroke: '3px black',
+              paintOrder: 'stroke fill',
+              textShadow: '0 4px 4px rgba(0,0,0,0.4)',
             }}
           >
             Pagbuo ng Pangungusap
@@ -476,19 +498,23 @@ export const SentencePracticePage: React.FC = () => {
       {/* Sub-level Steps are decorative in Focus View; the HUD stays visible. */}
       <div data-decorative>
         <PracticeStepRail
-          className="mt-1 md:mt-2"
+          className="mt-0.5"
           steps={steps.map((step, idx) => ({
-            label: STEP_LABELS[step].split(". ")[1],
-            state: idx === currentStepIndex ? "current" : idx < currentStepIndex ? "done" : "pending",
+            label: STEP_LABELS[step].split('. ')[1],
+            state:
+              idx === currentStepIndex
+                ? 'current'
+                : idx < currentStepIndex
+                  ? 'done'
+                  : 'pending',
           }))}
         />
       </div>
 
       {/* Main Game Content */}
-      <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 md:mt-2 z-10 gap-3 md:gap-4">
-        
+      <div className="flex-1 min-h-0 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 z-10 gap-2 md:gap-2.5">
         {/* NPC Dialogue */}
-        <div className="w-full flex justify-center z-30 mb-4 md:mb-6">
+        <div className="w-full flex justify-center z-30 mb-2 md:mb-3 shrink-0">
           <NPCDialogue
             npc="lolo"
             line={NPC_LINE.fil}
@@ -504,10 +530,10 @@ export const SentencePracticePage: React.FC = () => {
 
         {/* Wooden Board */}
         <div
-          className="relative w-full max-w-2xl bg-cover bg-center bg-no-repeat rounded-3xl p-6 shadow-2xl flex flex-col items-center justify-center border-b-[8px] border-[#5c2e16] min-h-[160px]"
+          className="relative w-full max-w-2xl bg-cover bg-center bg-no-repeat rounded-3xl p-4 md:p-5 shadow-2xl flex flex-col items-center justify-center border-b-[8px] border-[#5c2e16] min-h-[124px] md:min-h-[140px] shrink-0"
           style={{ backgroundImage: "url('/images/module-bg/m4_w.png')" }}
         >
-          <div className="relative z-10 w-full flex flex-col items-center justify-center gap-4">
+          <div className="relative z-10 w-full flex flex-col items-center justify-center gap-2.5">
             {task.audioUrl && (
               <div>
                 <AudioPlayer
@@ -521,47 +547,33 @@ export const SentencePracticePage: React.FC = () => {
             )}
 
             <div className="text-center">
-              <p className="text-sm font-bold text-white drop-shadow-md mb-1">
+              <p className="text-sm font-bold text-white drop-shadow-md mb-0.5">
                 Iyong pangungusap:
               </p>
-              <p className="text-xl md:text-2xl font-black text-yellow-400 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)] flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-2">
+              <p className="text-xl md:text-2xl font-black text-yellow-400 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)] flex flex-wrap items-center justify-center gap-x-2 gap-y-1 pt-0.5">
                 {arrangedSentence}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Feedback Area: progressive scaffolding for ordering mistakes */}
-        <div className="w-full min-h-[4rem] flex flex-col items-center justify-start z-20 mt-1">
-          {submitted && isCorrect && (
-            <div className="px-6 py-2 rounded-full font-black text-white shadow-lg text-base md:text-lg bg-green-500 animate-bounce">
-              {STRINGS.correct.fil}
-            </div>
-          )}
-          {!isCorrect && (
-            <ScaffoldMessage
-              stage={stage}
-              target={task.correctOrder.join(' ')}
-              message={stage === 2 ? PIN_MESSAGE : undefined}
-              onReplay={replaySentence}
-              onConfirm={handleGuidedConfirm}
+        {/* Word Tiles Tray + Action Button */}
+        <div className="relative w-full max-w-2xl bg-[#F0DFC8] p-3 md:p-3.5 rounded-3xl shadow-[0_8px_16px_rgba(0,0,0,0.15),inset_0_-4px_6px_rgba(0,0,0,0.1)] border-2 border-[#D1B894] shrink-0">
+          {showGesture && (
+            <GestureDemo
+              label={GESTURE_LABEL}
+              onComplete={() => setShowGesture(false)}
             />
           )}
-        </div>
 
-        {/* Word Tiles Tray */}
-        <div className="relative w-full max-w-2xl bg-[#F0DFC8] p-4 rounded-3xl shadow-[0_8px_16px_rgba(0,0,0,0.15),inset_0_-4px_6px_rgba(0,0,0,0.1)] border-2 border-[#D1B894]">
-          {showGesture && (
-            <GestureDemo label={GESTURE_LABEL} onComplete={() => setShowGesture(false)} />
-          )}
-
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#8A6D4D] sm:text-sm">
               <MousePointerClick className="h-4 w-4" aria-hidden="true" />
               <span>I-drag o i-click ang dalawang salita:</span>
             </div>
             {!submitted && (
               <button
+                type="button"
                 onClick={handleResetOrder}
                 className="flex items-center gap-1 text-xs font-bold text-[#8A6D4D] hover:text-[#5C3A21] transition-colors"
               >
@@ -569,49 +581,75 @@ export const SentencePracticePage: React.FC = () => {
               </button>
             )}
           </div>
-          
-          <div className="bg-[#E8D5B5] p-2 rounded-xl shadow-[inset_0_3px_6px_rgba(0,0,0,0.15)]">
-            <WordTiles
-              items={arranged}
-              onReorder={handleReorder}
-              selectedIndex={selectedSwapIndex}
-              onSelectIndex={handleSelectWord}
-              disabled={submitted || showGesture}
-              lockedIndices={lockedIndex >= 0 ? [lockedIndex] : []}
-              ariaLabel="Mga salita ng pangungusap (Sentence words)"
-            />
+
+          <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
+            <div className="flex-1 min-w-0 bg-[#E8D5B5] p-2 rounded-xl shadow-[inset_0_3px_6px_rgba(0,0,0,0.15)]">
+              <WordTiles
+                items={arranged}
+                onReorder={handleReorder}
+                selectedIndex={selectedSwapIndex}
+                onSelectIndex={handleSelectWord}
+                disabled={submitted || showGesture}
+                lockedIndices={lockedIndex >= 0 ? [lockedIndex] : []}
+                ariaLabel="Mga salita ng pangungusap (Sentence words)"
+              />
+            </div>
+
+            {!submitted ? (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={arranged.length === 0 || showGesture}
+                className={cn(
+                  'shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-6 rounded-xl border-b-[4px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap'
+                )}
+              >
+                Isumite
+              </button>
+            ) : isCorrect ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className={cn(
+                  'shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap'
+                )}
+              >
+                {round >= MAX_ROUNDS ? 'Tapusin' : 'Susunod'}
+                <ChevronRight className="w-5 h-5 stroke-[3]" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className={cn(
+                  'shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap'
+                )}
+              >
+                Subukan Ulit
+                <Undo2 className="w-5 h-5 stroke-[3]" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Submit / Next Button */}
-        <div className="w-full max-w-2xl flex justify-center mt-2 z-20">
-          {!submitted ? (
-            <button
-              onClick={handleSubmit}
-              disabled={arranged.length === 0 || showGesture}
-              className="flex items-center gap-3 bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-10 py-3 rounded-full border-b-[6px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-xl text-lg"
-            >
-              Isumite
-            </button>
-          ) : isCorrect ? (
-            <button
-              onClick={handleNext}
-              className="flex items-center gap-3 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-10 py-3 rounded-full border-b-[6px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-xl text-lg"
-            >
-              {round >= MAX_ROUNDS ? 'Tapusin' : 'Susunod'}
-              <ChevronRight className="w-6 h-6 stroke-[3]" />
-            </button>
-          ) : (
-            <button
-              onClick={handleRetry}
-              className="flex items-center gap-3 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-10 py-3 rounded-full border-b-[6px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-xl text-lg"
-            >
-              Subukan Ulit
-              <Undo2 className="w-6 h-6 stroke-[3]" />
-            </button>
+        {/* Feedback Area: progressive scaffolding for ordering mistakes */}
+        <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
+          {submitted && isCorrect && (
+            <div className="relative z-10 shrink-0 px-6 py-2 rounded-full font-black text-white shadow-lg text-base md:text-lg bg-green-500 animate-bounce">
+              {STRINGS.correct.fil}
+            </div>
+          )}
+          {!isCorrect && wrongAttempts > 0 && (
+            <ScaffoldMessage
+              stage={stage}
+              target={task.correctOrder.join(' ')}
+              message={stage === 2 ? PIN_MESSAGE : undefined}
+              onReplay={replaySentence}
+              onConfirm={handleGuidedConfirm}
+              className="relative z-0 text-left w-full"
+            />
           )}
         </div>
-
       </div>
     </div>
   )

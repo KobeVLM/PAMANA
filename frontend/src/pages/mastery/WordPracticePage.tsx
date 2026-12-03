@@ -92,7 +92,7 @@ export const WordPracticePage: React.FC = () => {
   const [roundWords, setRoundWords] = useState<VocabWord[]>([]);
   const [roundIndex, setRoundIndex] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
-  
+
   const [currentWord, setCurrentWord] = useState<VocabWord | null>(null);
   const [options, setOptions] = useState<{ id: string; label: string; imageUrl?: string }[]>([]);
   const [correctId, setCorrectId] = useState<string | null>(null);
@@ -101,13 +101,12 @@ export const WordPracticePage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [celebrate, setCelebrate] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
-  
-  // 👇 Added attempts state to fix the immediate green hint
+
   const [attempts, setAttempts] = useState(0);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
-  
+
   // NPC Audio Flow
   const [npcIntroDone, setNpcIntroDone] = useState(false);
   const hasPlayedNpcRef = useRef(false);
@@ -153,7 +152,7 @@ export const WordPracticePage: React.FC = () => {
     };
 
     window.addEventListener("pamana_settings_changed", handleSettingsChange);
-    
+
     const handleInteraction = () => {
       if (audio.paused) startAudio();
       document.removeEventListener("click", handleInteraction);
@@ -266,7 +265,7 @@ export const WordPracticePage: React.FC = () => {
       setFeedback(null);
       setImageFailed(false);
       setOptions([]);
-      setAttempts(0); // 👈 Reset attempts on new word
+      setAttempts(0);
       void loadOptions();
     }
   }, [currentWord, loadOptions]);
@@ -409,10 +408,9 @@ export const WordPracticePage: React.FC = () => {
   if (!currentWord) return null;
 
   const domainLabel = DOMAIN_LABELS[currentWord.domain] ?? currentWord.domain;
-  
-  // Fake steps for the visual progress bar
+
   const steps = ["pakinggan", "kilalanin", "basahin", "gamitin"];
-  const currentStepIndex = 2; // Hardcoded to "basahin" for this practice mode
+  const currentStepIndex = 2;
 
   const stage = scaffoldStage(attempts);
   const fadedId = fadedDistractorId(stage, options, correctId);
@@ -482,11 +480,10 @@ export const WordPracticePage: React.FC = () => {
           }))}
         />
       </div>
-    
+
       {/* Main Game Content */}
-      {/* 👇 Removed pt-20 to let it center naturally, and adjusted the gap */}
       <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 md:mt-2 z-10 gap-2 md:gap-3">
-        
+
         {/* NPC Dialogue */}
         <div className="w-full flex justify-center z-30 mb-4 md:mb-6">
           <NPCDialogue
@@ -508,7 +505,7 @@ export const WordPracticePage: React.FC = () => {
           style={{ backgroundImage: "url('/images/module-bg/m2_w.png')" }}
         >
           <div className="relative z-10 w-full flex items-center justify-center h-full">
-            
+
             {/* Domain Badge */}
             <div className="absolute -top-2 -left-2 md:-top-4 md:-left-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full border-2 border-[#a4cba9] shadow-md z-20">
               <span className="text-xs font-bold text-[#2d5e3e] uppercase tracking-wide">
@@ -550,7 +547,7 @@ export const WordPracticePage: React.FC = () => {
                       className="h-20 w-20 md:h-24 md:w-24 animate-bounce-in rounded-xl border-2 border-white bg-white object-cover drop-shadow-md"
                     />
                   )}
-                  <span 
+                  <span
                     className="font-black text-3xl md:text-5xl uppercase tracking-wider text-white"
                     style={{ WebkitTextStroke: "3.5px black", paintOrder: "stroke fill" }}
                   >
@@ -614,19 +611,23 @@ export const WordPracticePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feedback Area: progressive scaffolding instead of a generic retry */}
-        <div className="w-full flex items-center justify-center mt-1">
+        {/* Feedback Area: notification above stage-based guidance on the bottom-left */}
+        <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
           {feedback === "correct" && (
-            <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
+            <div className="relative z-10 shrink-0 px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
               Tama! Magaling!
             </div>
           )}
-          <ScaffoldMessage
-            stage={stage}
-            target={currentWord.word.toUpperCase()}
-            onReplay={playTarget}
-            onConfirm={handleGuidedConfirm}
-          />
+
+          {feedback !== "correct" && (
+            <ScaffoldMessage
+              stage={stage}
+              target={currentWord.word.toUpperCase()}
+              onReplay={playTarget}
+              onConfirm={handleGuidedConfirm}
+              className="relative z-0 text-left w-full"
+            />
+          )}
         </div>
       </div>
     </div>

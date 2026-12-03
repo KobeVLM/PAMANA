@@ -3,12 +3,6 @@ import { bi, type Bi } from "@/lib/i18n"
 /** How long the hand-cursor demonstration stays up before play begins. */
 export const GESTURE_DEMO_MS = 5000
 
-/**
- * Error-scaffolding level for the current item.
- *
- * 0 = no mistake yet, 1 = encourage + replay, 2 = remove one distractor,
- * 3 = compare the target and let the learner confirm it.
- */
 export type ScaffoldStage = 0 | 1 | 2 | 3
 
 /** Clamp an attempt count to the three documented stages. */
@@ -67,10 +61,6 @@ export function scaffoldGuidance(
   }
 }
 
-/**
- * Pick one wrong option to fade at stage 2. Order is stable for a given item,
- * so the same distractor stays out while the child retries.
- */
 export function fadedDistractorId(
   stage: ScaffoldStage,
   options: ReadonlyArray<{ id: string }>,

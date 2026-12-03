@@ -239,8 +239,6 @@ export const SyllablePracticePage: React.FC = () => {
     setFeedback(null)
     setShowGesture(true)
 
-    // Logic to advance: 
-    // If we've done 2 questions per sublevel, move to next sublevel
     if (setId >= 2) {
       if (currentSubLevelIndex < SUB_LEVELS.length - 1) {
         setCurrentSubLevelIndex((prev) => prev + 1)
@@ -281,7 +279,6 @@ export const SyllablePracticePage: React.FC = () => {
       }
 
       setIsSubmitting(true)
-      // Simulate a brief delay for "processing" to let the animation play
       setTimeout(() => {
         setIsSubmitting(false)
         if (isCorrect) {
@@ -455,7 +452,7 @@ export const SyllablePracticePage: React.FC = () => {
 
       {/* Main Game Content */}
       <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 md:mt-2 z-10 gap-3 md:gap-4">
-        
+
         {/* NPC Dialogue */}
         <div className="w-full flex justify-center z-30 mb-4 md:mb-6">
           <NPCDialogue
@@ -487,7 +484,7 @@ export const SyllablePracticePage: React.FC = () => {
                       labelEn=""
                     />
                   </div>
-                  <span 
+                  <span
                     className="font-black text-3xl md:text-4xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                     style={{ WebkitTextStroke: "2px black", paintOrder: "stroke fill" }}
                   >
@@ -508,7 +505,7 @@ export const SyllablePracticePage: React.FC = () => {
                       labelEn=""
                     />
                   </div>
-                  <span 
+                  <span
                     className="font-black text-3xl md:text-4xl text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]"
                     style={{ WebkitTextStroke: "2px black", paintOrder: "stroke fill" }}
                   >
@@ -585,9 +582,9 @@ export const SyllablePracticePage: React.FC = () => {
                   )}
                   style={{ backgroundImage: `url(${bgImg})` }}
                 >
-                  <span 
+                  <span
                     className="text-3xl md:text-5xl font-black text-white mt-1 md:mt-2 drop-shadow-[0_4px_2px_rgba(0,0,0,0.4)]"
-                    style={{ 
+                    style={{
                       WebkitTextStroke: '2px #2A1B10',
                       paintOrder: 'stroke fill'
                     }}
@@ -600,24 +597,30 @@ export const SyllablePracticePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feedback Area: stage-based guidance instead of a generic retry */}
-        <div className="w-full flex items-center justify-center mt-2">
+        {/* Feedback Area: notification above stage-based guidance on the bottom-left */}
+        <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
           {feedback === 'correct' && (
-            <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
+            <div className="relative z-10 shrink-0 px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
               {STRINGS.correct.fil}
             </div>
           )}
-          <ScaffoldMessage
-            stage={stage}
-            target={currentSet.targetSyllable.toUpperCase()}
-            parts={
-              currentSet.subLevel === 'pagsama'
-                ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(Boolean)
-                : []
-            }
-            onReplay={replayVoice}
-            onConfirm={handleGuidedConfirm}
-          />
+
+          {feedback !== 'correct' && (
+            <ScaffoldMessage
+              stage={stage}
+              target={currentSet.targetSyllable.toUpperCase()}
+              parts={
+                currentSet.subLevel === 'pagsama'
+                  ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
+                      Boolean
+                    )
+                  : []
+              }
+              onReplay={replayVoice}
+              onConfirm={handleGuidedConfirm}
+              className="relative z-0 text-left w-full"
+            />
+          )}
         </div>
       </div>
     </div>

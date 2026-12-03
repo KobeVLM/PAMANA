@@ -195,7 +195,7 @@ export function PracticeModeBadge({ className }: PracticeModeBadgeProps) {
   return (
     <div
       className={cn(
-        "rounded-full border-4 border-[#a4cba9] bg-[#2d5e3e]/95 px-4 py-1.5 shadow-[0_4px_0_#1e422b] backdrop-blur-md md:px-6 md:py-2",
+        "fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#a4cba9] bg-[#2d5e3e]/95 px-4 py-1.5 shadow-[0_4px_0_#1e422b] backdrop-blur-md md:px-6 md:py-2",
         className
       )}
     >

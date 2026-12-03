@@ -1,10 +1,73 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Lock, Play, Star } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import type { ModuleProgress } from '@/types'
 import { cn } from '@/lib/utils'
+
+interface BgBirdConfig {
+  id: number
+  top: string
+  size: number
+  duration: number
+  delay: number
+  flapDuration: number
+  opacity: number
+}
+
+const BACKGROUND_BIRDS: BgBirdConfig[] = [
+  { id: 1, top: '12%', size: 34, duration: 24, delay: -4, flapDuration: 0.55, opacity: 0.85 },
+  { id: 2, top: '22%', size: 26, duration: 28, delay: -11, flapDuration: 0.62, opacity: 0.75 },
+  { id: 3, top: '48%', size: 30, duration: 26, delay: -17, flapDuration: 0.52, opacity: 0.75 },
+  { id: 4, top: '68%', size: 24, duration: 31, delay: -22, flapDuration: 0.6, opacity: 0.7 },
+]
+
+const BackgroundBird: React.FC<{ bird: BgBirdConfig }> = ({ bird }) => (
+  <div
+    className="absolute left-0 pointer-events-none select-none"
+    style={{
+      top: bird.top,
+      opacity: bird.opacity,
+      animation: `home-bg-bird-glide ${bird.duration}s linear ${bird.delay}s infinite`,
+    }}
+  >
+    <svg
+      width={bird.size}
+      height={bird.size * 0.65}
+      viewBox="0 0 64 40"
+      fill="none"
+      aria-hidden="true"
+      className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.25)]"
+      style={{
+        animation: `home-bg-bird-bob ${bird.flapDuration * 2}s ease-in-out infinite`,
+      }}
+    >
+      <path
+        d="M30 20 C24 8, 12 6, 6 12 C14 14, 22 18, 28 22 Z"
+        fill="#6D3B1E"
+        style={{
+          transformOrigin: '30px 21px',
+          animation: `home-bg-wing-back ${bird.flapDuration}s ease-in-out infinite`,
+        }}
+      />
+      <ellipse cx="32" cy="23" rx="11" ry="6" fill="#8B4513" />
+      <polygon points="21,22 11,19 13,25" fill="#5C2E0E" />
+      <circle cx="42" cy="21" r="4.5" fill="#2C1A10" />
+      <polygon points="46,20 52,21.5 46,23" fill="#F59E0B" />
+      <path
+        d="M32 21 C26 6, 10 3, 2 10 C12 13, 22 17, 30 23 Z"
+        fill="#A0522D"
+        stroke="#4A2511"
+        strokeWidth="1.2"
+        style={{
+          transformOrigin: '32px 22px',
+          animation: `home-bg-wing-front ${bird.flapDuration}s ease-in-out infinite`,
+        }}
+      />
+    </svg>
+  </div>
+)
 
 const HomePage = () => {
   const navigate = useNavigate()
@@ -84,6 +147,57 @@ const HomePage = () => {
       className="min-h-screen p-6 md:p-10 bg-cover bg-center bg-no-repeat relative overflow-y-auto"
       style={{ backgroundImage: "url('/images/module-bg/modulebg2.png')" }}
     >
+      <style>{`
+        @keyframes home-bg-bird-glide {
+          0% {
+            transform: translateX(-80px) translateY(0px);
+          }
+          25% {
+            transform: translateX(26vw) translateY(-10px);
+          }
+          50% {
+            transform: translateX(52vw) translateY(4px);
+          }
+          75% {
+            transform: translateX(78vw) translateY(-8px);
+          }
+          100% {
+            transform: translateX(108vw) translateY(0px);
+          }
+        }
+        @keyframes home-bg-wing-front {
+          0%, 100% {
+            transform: rotate(-18deg) scaleY(1);
+          }
+          50% {
+            transform: rotate(38deg) scaleY(0.75);
+          }
+        }
+        @keyframes home-bg-wing-back {
+          0%, 100% {
+            transform: rotate(-10deg) scaleY(1);
+          }
+          50% {
+            transform: rotate(32deg) scaleY(0.8);
+          }
+        }
+        @keyframes home-bg-bird-bob {
+          0%, 100% {
+            transform: translateY(0px);
+          }
+          50% {
+            transform: translateY(-4px);
+          }
+        }
+      `}</style>
+
+      {/* Background Flying Birds */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-[1]">
+        {BACKGROUND_BIRDS.map((bird) => (
+          <BackgroundBird key={bird.id} bird={bird} />
+        ))}
+      </div>
+
       <div className="max-w-5xl mx-auto relative z-10 pt-6 md:pt-10 pb-8">
         
         {/* CHALLENGES IMAGE */}
@@ -103,7 +217,7 @@ const HomePage = () => {
               Beginner
             </h2>
             
-            <div className="relative w-full flex-1 min-h-[310px] md:min-h-[330px] rounded-[2rem] border-[6px] border-white shadow-[0_8px_0_rgba(0,0,0,0.15)] overflow-hidden group transition-all duration-200 hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_12px_0_rgba(0,0,0,0.15)] active:translate-y-1 active:shadow-none cursor-pointer">
+            <div className="relative w-full flex-1 min-h-[310px] md:min-h-[330px] rounded-[2rem] border-[6px] border-white shadow-[0_10px_0_#2E7D32] overflow-hidden group transition-all duration-200 hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_12px_0_#2E7D32] active:translate-y-1 active:shadow-[0_4px_0_#2E7D32] cursor-pointer">
               
               <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/images/TrailMap1.jpg')" }} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />

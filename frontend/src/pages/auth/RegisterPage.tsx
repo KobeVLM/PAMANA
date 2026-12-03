@@ -66,7 +66,6 @@ export const RegisterPage: React.FC = () => {
       await register(username.trim(), password, role, data.name.trim(), data.gender)
       setIsOnboardingOpen(false)
       
-      // ✅ Send them to login, passing the new user flag!
       navigate('/login', {
         state: {
           registeredUsername: username.trim(),
