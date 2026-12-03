@@ -6,6 +6,7 @@ import com.pamana.sentence.SentenceProgress;
 import com.pamana.sentence.dto.SentenceResultResponse;
 import com.pamana.sentence.dto.SentenceTaskResponse;
 import com.pamana.common.BaseGameService;
+import com.pamana.progress.AnswerEventService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ public class SentenceService extends BaseGameService {
     private static final Logger log = LoggerFactory.getLogger(SentenceService.class);
 
     private final SentenceProgressRepository sentenceProgressRepository;
+    private final AnswerEventService answerEventService;
 
     public static class SentenceTask {
         private final UUID id;
@@ -59,12 +61,14 @@ public class SentenceService extends BaseGameService {
         new SentenceTask("66666666-6666-6666-6666-666666666666", 2, Arrays.asList("si", "?", "Lola", "Saan"), Arrays.asList("Saan", "si", "Lola", "?"), "/static/assets/audio/npc/sentence_6.mp3"),
         new SentenceTask("77777777-7777-7777-7777-777777777777", 2, Arrays.asList("si", "Sino", "?", "Tatay"), Arrays.asList("Sino", "si", "Tatay", "?"), "/static/assets/audio/npc/sentence_7.mp3"),
         new SentenceTask("88888888-8888-8888-8888-888888888888", 2, Arrays.asList("baso", "ang", "?", "Nasaan"), Arrays.asList("Nasaan", "ang", "baso", "?"), "/static/assets/audio/npc/sentence_8.mp3"),
-        new SentenceTask("99999999-9999-9999-9999-999999999999", 2, Arrays.asList("tulog", "ka", "?", "Kailan"), Arrays.asList("Kailan", "ka", "tulog", "?"), "/static/assets/audio/npc/sentence_9.mp3"),
+        new SentenceTask("99999999-9999-9999-9999-999999999999", 2, Arrays.asList("matutulog", "ka", "?", "Kailan"), Arrays.asList("Kailan", "ka", "matutulog", "?"), "/static/assets/audio/npc/sentence_9.mp3"),
         new SentenceTask("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", 2, Arrays.asList("damit", "?", "ang", "Ano"), Arrays.asList("Ano", "ang", "damit", "?"), "/static/assets/audio/npc/sentence_10.mp3")
     );
 
-    public SentenceService(SentenceProgressRepository sentenceProgressRepository) {
+    public SentenceService(SentenceProgressRepository sentenceProgressRepository,
+            AnswerEventService answerEventService) {
         this.sentenceProgressRepository = sentenceProgressRepository;
+        this.answerEventService = answerEventService;
     }
 
     @Transactional(readOnly = true)
@@ -100,7 +104,8 @@ public class SentenceService extends BaseGameService {
     }
 
     @Transactional
-    public SentenceResultResponse evaluateSentenceAnswer(UUID userId, UUID taskId, List<String> submittedOrder) {
+    public SentenceResultResponse evaluateSentenceAnswer(UUID userId, UUID taskId, List<String> submittedOrder,
+            UUID runId) {
         log.info("Evaluating sentence attempt: userId={}, taskId={}, order={}", userId, taskId, submittedOrder);
 
         SentenceTask target = TASKS.stream()
@@ -128,6 +133,16 @@ public class SentenceService extends BaseGameService {
         progress.setAccuracy(BigDecimal.valueOf(calculatedAccuracy).setScale(2, RoundingMode.HALF_UP));
         sentenceProgressRepository.save(progress);
 
+        answerEventService.record(
+                userId,
+                runId,
+                AnswerEventService.ACTIVITY_MODULE,
+                "sentence_task",
+                taskId.toString(),
+                "tier" + target.getTier(),
+                4,
+                correct);
+
         // Recompute overall tier-specific accuracy
         double tierAccuracy = computeTierAccuracy(userId, target.getTier());
 
@@ -142,7 +157,13 @@ public class SentenceService extends BaseGameService {
             } else if (target.getTier() == 2) {
                 log.info("Tier 2 patanong completed with average accuracy {}%! Unlocking Module 4 Reunion Ending.", tierAccuracy);
                 moduleComplete = true;
-                moduleLockService.evaluateAndUnlock(userId, 4, tierAccuracy);
+                // Snapshot both tiers now so the parent report does not depend
+                // on sentence_progress rows, which a module restart deletes.
+                BigDecimal tier1Snapshot = BigDecimal.valueOf(computeTierAccuracy(userId, 1))
+                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal tier2Snapshot = BigDecimal.valueOf(computeTierAccuracy(userId, 2))
+                        .setScale(2, RoundingMode.HALF_UP);
+                moduleLockService.evaluateAndUnlock(userId, 4, tierAccuracy, tier1Snapshot, tier2Snapshot);
             }
         }
 

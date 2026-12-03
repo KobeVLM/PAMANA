@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+import tailwindcssAnimate from "tailwindcss-animate";
+
 export default {
   darkMode: ["class"],
   content: [
@@ -76,11 +78,24 @@ export default {
           parchment: "#FAF3E0",
           moss: "#4D7C0F",
         },
+        // Snoopy (kids game) light theme
+        snoopy: {
+          cream: "#f4f9f0",
+          sky: "#87CEEB",
+          meadow: "#98FB98",
+          leaf: "#4CAF50",
+          deep: "#2E7D32",
+          ink: "#2b5c3b",
+          sun: "#FFC107",
+          "sun-dark": "#D4A017",
+        },
       },
       boxShadow: {
         story:
           "0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 4px 12px -4px rgba(0, 0, 0, 0.4)",
         tile: "0 5px 0 0 rgba(0, 0, 0, 0.35), 0 12px 20px -10px rgba(0, 0, 0, 0.5)",
+        snoopy: "0 8px 0 rgba(0, 0, 0, 0.15)",
+        "snoopy-sm": "0 4px 0 rgba(0, 0, 0, 0.12)",
         "glow-gold":
           "0 0 0 3px rgba(245, 158, 11, 0.35), 0 0 24px rgba(245, 158, 11, 0.25)",
         "inner-soft": "inset 0 1px 0 0 rgba(255, 255, 255, 0.12)",
@@ -107,6 +122,11 @@ export default {
         "pulse-glow": {
           "0%, 100%": { boxShadow: "0 0 0 0 rgba(45, 125, 70, 0.4)" },
           "50%": { boxShadow: "0 0 0 8px rgba(45, 125, 70, 0)" },
+        },
+        /* P2: gentle pulse on the oversized replay button. */
+        "replay-pulse": {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.06)" },
         },
         float: {
           "0%, 100%": { transform: "translateY(0)" },
@@ -145,6 +165,7 @@ export default {
         "bounce-in": "bounce-in 0.4s ease-out",
         shake: "shake 0.4s ease-in-out",
         "pulse-glow": "pulse-glow 2s infinite",
+        "replay-pulse": "replay-pulse 1.8s ease-in-out infinite",
         float: "float 3s ease-in-out infinite",
         "float-slow": "float-slow 6s ease-in-out infinite",
         "star-pop": "star-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
@@ -159,5 +180,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 }

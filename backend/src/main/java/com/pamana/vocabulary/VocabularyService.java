@@ -8,6 +8,10 @@ import com.pamana.vocabulary.WordMastery;
 import com.pamana.vocabulary.dto.VocabularyWordResponse;
 import com.pamana.vocabulary.dto.WordMasteryResponse;
 import com.pamana.vocabulary.dto.MatchOptionsResponse;
+import com.pamana.adaptive.ContentBankItem;
+import com.pamana.adaptive.ContentBankRepository;
+import com.pamana.adaptive.TieredDistractors;
+import com.pamana.progress.AnswerEventService;
 import com.pamana.progress.ModuleProgress;
 import com.pamana.common.BaseGameService;
 import com.pamana.common.DifficultyResolver;
@@ -32,13 +36,19 @@ public class VocabularyService extends BaseGameService {
     private final VocabularyItemRepository vocabularyItemRepository;
     private final WordMasteryRepository wordMasteryRepository;
     private final DifficultyResolver difficultyResolver;
+    private final AnswerEventService answerEventService;
+    private final ContentBankRepository contentBankRepository;
 
     public VocabularyService(VocabularyItemRepository vocabularyItemRepository,
             WordMasteryRepository wordMasteryRepository,
-            DifficultyResolver difficultyResolver) {
+            DifficultyResolver difficultyResolver,
+            AnswerEventService answerEventService,
+            ContentBankRepository contentBankRepository) {
         this.vocabularyItemRepository = vocabularyItemRepository;
         this.wordMasteryRepository = wordMasteryRepository;
         this.difficultyResolver = difficultyResolver;
+        this.answerEventService = answerEventService;
+        this.contentBankRepository = contentBankRepository;
     }
 
     @Transactional(readOnly = true)
@@ -110,11 +120,14 @@ public class VocabularyService extends BaseGameService {
         DifficultyTier tier = difficultyResolver.resolveForVocabulary(userId, target.getDomain(), requestedTier);
 
         List<VocabularyItem> sameDomainItems = vocabularyItemRepository.findByDomain(target.getDomain());
-        List<VocabularyItem> pool = sameDomainItems.stream()
-                .filter(item -> !item.getId().equals(wordId))
-                .collect(Collectors.toList());
+        List<VocabularyItem> distractors = selectTieredDistractors(
+                target, sameDomainItems, tier, 3, hasExplicitTierPreference(userId, requestedTier));
 
-        List<VocabularyItem> selectedDistractors = selectDistractors(target, pool, tier, 3);
+        // Shuffle and take 3 distractors. The tier is part of the seed: options
+        // stay stable while the tier does, but change when it changes.
+        long seed = (long) wordId.hashCode() + (step != null ? step.hashCode() : 0) + tier.hashCode();
+        Collections.shuffle(distractors, new Random(seed));
+        List<VocabularyItem> selectedDistractors = distractors.subList(0, Math.min(3, distractors.size()));
 
         // Compile total choices (target + distractors)
         List<MatchOptionsResponse.OptionItem> options = new ArrayList<>();
@@ -124,7 +137,7 @@ public class VocabularyService extends BaseGameService {
         }
 
         // Shuffle choices for frontend OptionGrid
-        Collections.shuffle(options);
+        Collections.shuffle(options, new Random(seed));
 
         MatchOptionsResponse response = new MatchOptionsResponse(
                 target.getId(),
@@ -152,19 +165,17 @@ public class VocabularyService extends BaseGameService {
         String template = target.getDialogueTemplate() != null ? target.getDialogueTemplate() : "Ito ay ____.";
 
         List<VocabularyItem> sameDomainItems = vocabularyItemRepository.findByDomain(target.getDomain());
-        List<VocabularyItem> pool = sameDomainItems.stream()
-                .filter(item -> !item.getId().equals(wordId))
-                .collect(Collectors.toList());
-
-        List<VocabularyItem> selectedDistractors = selectDistractors(target, pool, tier, 2);
-
+        List<VocabularyItem> selectedDistractors = selectTieredDistractors(
+                target, sameDomainItems, tier, 2, hasExplicitTierPreference(userId, requestedTier));
+        long seed = (long) wordId.hashCode() + "gamitin".hashCode() + tier.hashCode();
+        Collections.shuffle(selectedDistractors, new Random(seed));
         List<String> options = new ArrayList<>();
         options.add(target.getWord());
         for (VocabularyItem dist : selectedDistractors) {
             options.add(dist.getWord());
         }
 
-        Collections.shuffle(options);
+        Collections.shuffle(options, new Random(seed));
 
         DialogueResponse response = new DialogueResponse(
                 target.getId(),
@@ -176,6 +187,28 @@ public class VocabularyService extends BaseGameService {
         return response;
     }
 
+    private List<VocabularyItem> selectTieredDistractors(
+            VocabularyItem target,
+            List<VocabularyItem> sameDomainItems,
+            DifficultyTier tier,
+            int count,
+            boolean explicitTier) {
+        if (tier == DifficultyTier.CHALLENGE && explicitTier) {
+            List<VocabularyItem> pool = sameDomainItems.stream()
+                    .filter(item -> !item.getId().equals(target.getId()))
+                    .collect(Collectors.toList());
+            return selectDistractors(target, pool, tier, count);
+        }
+        return tieredDistractorItems(target, sameDomainItems, tier).stream()
+                .limit(count)
+                .collect(Collectors.toList());
+    }
+
+    private boolean hasExplicitTierPreference(UUID userId, String requestedTier) {
+        return (requestedTier != null && !requestedTier.isBlank() && !"AUTO".equalsIgnoreCase(requestedTier.trim()))
+                || difficultyResolver.hasUserPreferredTier(userId);
+    }
+
     private List<VocabularyItem> selectDistractors(
             VocabularyItem target,
             List<VocabularyItem> pool,
@@ -185,7 +218,7 @@ public class VocabularyService extends BaseGameService {
             return Collections.emptyList();
         }
         List<VocabularyItem> remaining = new ArrayList<>(pool);
-        Collections.shuffle(remaining);
+        remaining.sort(Comparator.comparing(VocabularyItem::getOrdinal));
         List<VocabularyItem> chosen = new ArrayList<>();
 
         String targetWord = target.getWord().toLowerCase();
@@ -237,8 +270,48 @@ public class VocabularyService extends BaseGameService {
         return chosen;
     }
 
+    /**
+     * Distractors for the learner's assigned tier, taken from the Content Bank.
+     * A missing or stale pool falls back to the legacy same-domain options so a
+     * partially migrated database still serves playable questions.
+     */
+    private List<VocabularyItem> tieredDistractorItems(VocabularyItem target,
+            List<VocabularyItem> sameDomainItems, DifficultyTier tier) {
+        List<VocabularyItem> legacy = sameDomainItems.stream()
+                .filter(item -> !item.getId().equals(target.getId()))
+                .sorted(Comparator.comparing(VocabularyItem::getOrdinal))
+                .collect(Collectors.toList());
+
+        Map<String, VocabularyItem> byWord = new HashMap<>();
+        for (VocabularyItem item : legacy) {
+            byWord.putIfAbsent(item.getWord().toLowerCase(Locale.ROOT), item);
+        }
+
+        Optional<ContentBankItem> pool = contentBankRepository.findByActivityAndItemKeyAndDifficultyTier(
+                TieredDistractors.ACTIVITY_VOCABULARY,
+                target.getWord().toLowerCase(Locale.ROOT),
+                tier.name());
+
+        if (pool.isEmpty()) {
+            return legacy;
+        }
+
+        List<VocabularyItem> selected = new ArrayList<>();
+        for (String label : pool.get().getDistractors().split(",")) {
+            VocabularyItem item = byWord.get(label.trim());
+            if (item == null) {
+                log.warn("Stale Content Bank label '{}' for {} / {}; using legacy distractors",
+                        label, target.getWord(), tier);
+                return legacy;
+            }
+            selected.add(item);
+        }
+        return selected.isEmpty() ? legacy : selected;
+    }
+
     @Transactional
-    public WordMasteryResponse recordStepAccuracy(UUID userId, UUID wordId, String step, boolean isCorrect) {
+    public WordMasteryResponse recordStepAccuracy(UUID userId, UUID wordId, String step, boolean isCorrect,
+            UUID runId) {
         log.info("Recording step progress: userId={}, wordId={}, step={}, correct={}", userId, wordId, step, isCorrect);
 
         VocabularyItem item = vocabularyItemRepository.findById(wordId)
@@ -280,6 +353,22 @@ public class VocabularyService extends BaseGameService {
 
         wordMasteryRepository.save(mastery);
 
+        // The mastery row only keeps the latest result per step, so the attempt
+        // history lives in answer_events. Granularity is one scored question,
+        // i.e. a word's step, so retries are counted per question.
+        int moduleNumber = "family_home".equalsIgnoreCase(item.getDomain()) ? 3 : 2;
+        DifficultyTier tier = difficultyResolver.resolveForVocabulary(userId, item.getDomain(), null);
+        answerEventService.record(
+                userId,
+                runId,
+                AnswerEventService.ACTIVITY_MODULE,
+                "vocabulary_word",
+                wordId + ":" + step.toLowerCase(java.util.Locale.ROOT),
+                step.toLowerCase(java.util.Locale.ROOT),
+                moduleNumber,
+                isCorrect,
+                tier.name());
+
         // Check if the answered word's own domain is now fully complete (meaning
         // all words in it are green). Using the word's domain (instead of the
         // unlock-based active domain) keeps retakes of either module correct.
@@ -313,7 +402,7 @@ public class VocabularyService extends BaseGameService {
                 log.info("All 10 Self & Body words are green! Unlocking Module 3. Avg accuracy: {}%", averageAccuracy);
                 moduleLockService.evaluateAndUnlock(userId, 2, averageAccuracy);
             } else if ("family_home".equalsIgnoreCase(domain)) {
-                log.info("All 15 Family & Home words are green! Unlocking Module 4. Avg accuracy: {}%",
+                log.info("All Family & Home words are green! Unlocking Module 4. Avg accuracy: {}%",
                         averageAccuracy);
                 moduleLockService.evaluateAndUnlock(userId, 3, averageAccuracy);
             }

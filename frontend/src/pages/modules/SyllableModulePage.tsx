@@ -1,32 +1,34 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAudio } from '@/contexts/AudioContext'
-import { PracticePageLayout } from '@/components/practice/PracticePageLayout'
-import {
-  PracticeHeader,
-  type PracticeStep,
-} from '@/components/practice/PracticeHeader'
-import { PracticeStage } from '@/components/practice/PracticeStage'
-import { PromptStage } from '@/components/practice/PromptStage'
-import { FeedbackSlot } from '@/components/practice/FeedbackSlot'
 import { PracticeCompletion } from '@/components/practice/PracticeCompletion'
+import { AccuracyChip, ProgressPill } from '@/components/practice/PracticeHud'
+import { GestureDemo } from '@/components/learning/GestureDemo'
+import { ScaffoldMessage } from '@/components/learning/ScaffoldMessage'
 import { NPCDialogue } from '@/components/game/NPCDialogue'
 import { AudioPlayer } from '@/components/game/AudioPlayer'
-import { OptionGrid } from '@/components/game/OptionGrid'
-import { HINT_AFTER_ATTEMPTS } from '@/components/game/constants'
-import { FeedbackBanner } from '@/components/feedback/FeedbackBanner'
 import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import type { DifficultyTier } from '@/types'
 import { BilingualText } from '@/components/common/BilingualText'
+import { Badge } from '@/components/ui/badge'
 import { useAudioElement, useSfx } from '@/hooks/useGameAudio'
+import { useAnswerProgress } from '@/hooks/useAnswerProgress'
+import { useFocusView } from '@/hooks/useFocusView'
+import { FocusViewToggle } from '@/components/learning/FocusViewToggle'
 import { useScrollToTop } from '@/hooks/useScrollToTop'
 import { STRINGS, bi, type Bi } from '@/lib/i18n'
+import {
+  fadedDistractorId,
+  scaffoldStage,
+} from '@/lib/scaffolding'
 import api from '@/lib/api'
+import { createRunId } from '@/lib/runId'
+import { ArrowLeft } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import bgmAudioFile from '@/components/music/ig-bgmusic.mp3'
+import type { DifficultyTier } from '@/types'
 
 type SubLevel = 'pagsama' | 'pakinggan' | 'kilalanin' | 'rhyming'
 
@@ -60,6 +62,13 @@ interface SyllableStatus {
 }
 
 const SUB_LEVELS: SubLevel[] = ['pagsama', 'pakinggan', 'kilalanin', 'rhyming']
+// The backend serves five sets per sub-level.
+const SETS_PER_SUB_LEVEL = 5
+
+const GESTURE_LABEL = bi(
+  'Pindutin ang tamang pantig',
+  'Tap the matching syllable'
+)
 
 const SUB_LEVEL_LABELS: Record<SubLevel, Bi> = {
   pagsama: bi('1. Pagsama ng Tunog', '1. Blending Sounds'),
@@ -110,12 +119,93 @@ export const SyllableModulePage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [moduleComplete, setModuleComplete] = useState(false)
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null)
-  const [advanceError, setAdvanceError] = useState<{
-    subLevel: SubLevel
-    setId: number
-  } | null>(null)
-  const [isResetting, setIsResetting] = useState(false)
   const [celebrate, setCelebrate] = useState(0)
+
+  const [runId] = useState(createRunId)
+  const answerProgress = useAnswerProgress(SUB_LEVELS.length * SETS_PER_SUB_LEVEL)
+  const { recordAnswer, reset: resetAnswerProgress } = answerProgress
+
+  const { focusView, toggleFocusView } = useFocusView()
+  const [showGesture, setShowGesture] = useState(true)
+  const finishGesture = useCallback(() => setShowGesture(false), [])
+
+  const stage = scaffoldStage(attempts)
+  const fadedId = currentSet
+    ? fadedDistractorId(
+        stage,
+        currentSet.options,
+        currentSet.targetSyllable.toLowerCase()
+      )
+    : null
+
+  // --- BGM Volume Ducking Logic ---
+  const bgmRef = useRef<HTMLAudioElement | null>(null)
+  const bgmDuckTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const defaultVolume = 0.3
+  const duckedVolume = 0.05
+
+  useEffect(() => {
+    const audio = new Audio(bgmAudioFile)
+    audio.loop = true
+    audio.volume = defaultVolume
+    bgmRef.current = audio
+
+    const startAudio = () => {
+      // Check if BGM is enabled in settings before playing
+      const isBgmEnabled = localStorage.getItem('pamana_bgm') !== 'false'
+      if (isBgmEnabled && audio.paused) {
+        audio.play()?.catch(() => console.log("Autoplay blocked by browser"))
+      }
+    }
+
+    startAudio()
+
+    // Listen for changes from the Settings page
+    const handleSettingsChange = () => {
+      const isBgmEnabled = localStorage.getItem('pamana_bgm') !== 'false'
+      if (!isBgmEnabled) {
+        audio.pause()
+      } else {
+        audio.play()?.catch(() => {})
+      }
+    }
+
+    window.addEventListener('pamana_settings_changed', handleSettingsChange)
+
+    const handleInteraction = () => {
+      if (audio.paused) startAudio()
+      document.removeEventListener('click', handleInteraction)
+    }
+    document.addEventListener('click', handleInteraction)
+
+    return () => {
+      audio.pause()
+      document.removeEventListener('click', handleInteraction)
+      window.removeEventListener('pamana_settings_changed', handleSettingsChange)
+      if (bgmDuckTimerRef.current) clearTimeout(bgmDuckTimerRef.current)
+    }
+  }, [])
+
+  const duckBGM = useCallback((durationMs = 2000) => {
+    if (bgmRef.current) bgmRef.current.volume = duckedVolume
+    if (bgmDuckTimerRef.current) clearTimeout(bgmDuckTimerRef.current)
+    bgmDuckTimerRef.current = setTimeout(() => {
+      if (bgmRef.current) bgmRef.current.volume = defaultVolume
+    }, durationMs)
+  }, [])
+
+  useEffect(() => {
+    if (currentSet) {
+      duckBGM(4000)
+    }
+  }, [currentSet, currentSet?.setId, currentSet?.subLevel, duckBGM])
+
+  useEffect(() => {
+    if (moduleComplete && bgmRef.current) {
+      bgmRef.current.pause()
+    }
+  }, [moduleComplete])
+  // --------------------------------
 
   const { replay: replayVoice } = useAudioElement(currentSet?.audioUrl ?? null)
 
@@ -132,9 +222,9 @@ export const SyllableModulePage: React.FC = () => {
     const data = res.data
 
     let currentSubLevel: SubLevel = 'pagsama'
-    if (data.pagsamaAccuracy >= 80) currentSubLevel = 'pakinggan'
-    if (data.pakingganAccuracy >= 80) currentSubLevel = 'kilalanin'
-    if (data.kilalaninAccuracy >= 80) currentSubLevel = 'rhyming'
+    if (Math.round(data.pagsamaAccuracy) >= 80) currentSubLevel = 'pakinggan'
+    if (Math.round(data.pakingganAccuracy) >= 80) currentSubLevel = 'kilalanin'
+    if (Math.round(data.kilalaninAccuracy) >= 80) currentSubLevel = 'rhyming'
 
     return {
       currentSubLevel,
@@ -151,7 +241,7 @@ export const SyllableModulePage: React.FC = () => {
         (data.overallAccuracy !== undefined
           ? data.overallAccuracy
           : data.module1Accuracy) ?? 0,
-      isComplete: Boolean(data.isComplete),
+      isComplete: Boolean(data.isComplete ?? data.complete),
     }
   }, [])
 
@@ -177,6 +267,7 @@ export const SyllableModulePage: React.FC = () => {
       setStatus(s)
       const set = await fetchSet(s.currentSubLevel, s.currentSetId)
       setCurrentSet(set)
+      setShowGesture(true)
     } catch (err) {
       setLoadError(err)
     } finally {
@@ -188,49 +279,52 @@ export const SyllableModulePage: React.FC = () => {
     if (user?.id) void init()
   }, [user?.id, init])
 
-  /** Move to a sub-level/set, refreshing progress. Retriable via banner. */
   const advance = useCallback(
     async (subLevel: SubLevel, setId: number) => {
       setSelectedId(null)
       setCorrectId(null)
       setAttempts(0)
       setFeedback(null)
-      setAdvanceError(null)
       try {
         const updatedStatus = await fetchStatus()
         setStatus(updatedStatus)
         const set = await fetchSet(subLevel, setId)
         setCurrentSet(set)
+        setShowGesture(true)
       } catch {
-        setAdvanceError({ subLevel, setId })
+        toast.error('Hindi ma-load ang susunod na gawain.')
       }
     },
     [fetchStatus, fetchSet]
   )
 
-  const handleSelect = useCallback(
-    async (optionId: string) => {
-      if (!currentSet || selectedId || isSubmitting) return
-      const isCorrect =
-        optionId.toLowerCase() === currentSet.targetSyllable.toLowerCase()
+  const submitAnswer = useCallback(
+    async (optionId: string, guided = false) => {
+      if (!currentSet || (selectedId && !guided) || isSubmitting) return
+
+      duckBGM(2000)
+
+      const targetId = currentSet.targetSyllable.toLowerCase()
+      // A stage-3 confirm is a guided success: the wrong attempts stay in the
+      // telemetry, and the final acknowledgement counts as the solved item.
+      const isCorrect = guided || optionId.toLowerCase() === targetId
+      const newAttempts = attempts + 1
+      const attemptStage = scaffoldStage(newAttempts)
+
       setSelectedId(optionId)
       setFeedback(isCorrect ? 'correct' : 'incorrect')
+      setAttempts(newAttempts)
+      setCorrectId(isCorrect || attemptStage >= 3 ? targetId : null)
 
       if (isCorrect) {
         setCelebrate((count) => count + 1)
         replayVoice()
       } else {
         playWrong()
+        // Stage 1 replays the target sound with the encouragement.
+        if (attemptStage === 1) replayVoice()
       }
 
-      const newAttempts = attempts + 1
-      setAttempts(newAttempts)
-      // Reveal the answer only when correct or after the hint attempt threshold.
-      setCorrectId(
-        isCorrect || newAttempts >= HINT_AFTER_ATTEMPTS
-          ? currentSet.targetSyllable.toLowerCase()
-          : null
-      )
       const accuracy = isCorrect ? 100 : Math.max(0, 100 - newAttempts * 25)
 
       setIsSubmitting(true)
@@ -243,11 +337,15 @@ export const SyllableModulePage: React.FC = () => {
           selectedAnswer: optionId,
           correct: isCorrect,
           accuracy,
+          runId,
         })
         progress = res.data
+        // One scored item = one set. Retries of the same set only add wrong
+        // attempts; they cannot push the bar backwards or past 100%.
+        recordAnswer(`${currentSet.subLevel}:${currentSet.setId}`, isCorrect)
       } catch {
         toast.error('Hindi naitala ang sagot', {
-          description: 'Pakitingnan ang koneksyon at subukan muli. (Check your connection and try again.)',
+          description: 'Pakitingnan ang koneksyon at subukan muli.',
         })
         setSelectedId(null)
         setCorrectId(null)
@@ -259,9 +357,6 @@ export const SyllableModulePage: React.FC = () => {
       setIsSubmitting(false)
 
       if (!isCorrect) {
-        // Stay on the same set so the tiles keep their order; clear only the
-        // selection while keeping attempts and the revealed answer so the
-        // hint appears once the learner reaches the third attempt.
         setTimeout(() => {
           setSelectedId(null)
           setFeedback(null)
@@ -270,14 +365,11 @@ export const SyllableModulePage: React.FC = () => {
       }
 
       if (currentSet.subLevel === 'rhyming' && !progress.nextSetId) {
-        // Module complete. Best effort refresh; the completion screen can
-        // still render from the last known status if this fails.
         try {
           const updatedStatus = await fetchStatus()
           setStatus(updatedStatus)
-        } catch {
-          // Keep the last known status
-        }
+        // eslint-disable-next-line no-empty
+        } catch {}
         setTimeout(() => setModuleComplete(true), 1200)
       } else if (progress.nextSetId) {
         const nextSetId = progress.nextSetId
@@ -285,7 +377,6 @@ export const SyllableModulePage: React.FC = () => {
           void advance(currentSet.subLevel, nextSetId)
         }, 1500)
       } else {
-        // Sub-level complete: move on to the next sub-level.
         const currentIndex = SUB_LEVELS.indexOf(currentSet.subLevel)
         if (currentIndex < SUB_LEVELS.length - 1) {
           const nextSubLevel = SUB_LEVELS[currentIndex + 1]
@@ -305,11 +396,24 @@ export const SyllableModulePage: React.FC = () => {
       advance,
       replayVoice,
       playWrong,
+      duckBGM,
+      runId,
+      recordAnswer,
     ]
   )
 
+  const handleSelect = useCallback(
+    (optionId: string) => submitAnswer(optionId),
+    [submitAnswer]
+  )
+
+  const handleGuidedConfirm = useCallback(() => {
+    if (!currentSet) return
+    void submitAnswer(currentSet.targetSyllable.toLowerCase(), true)
+  }, [currentSet, submitAnswer])
+
   const handleResetModule = useCallback(async () => {
-    setIsResetting(true)
+    setIsLoading(true)
     try {
       await api.delete(`/modules/reset/${user?.id}/1`)
       setModuleComplete(false)
@@ -317,26 +421,47 @@ export const SyllableModulePage: React.FC = () => {
       setCorrectId(null)
       setFeedback(null)
       setAttempts(0)
+      resetAnswerProgress()
       await init()
+      if (bgmRef.current) {
+        bgmRef.current.play()?.catch(() => {})
+      }
     } catch {
-      toast.error('Hindi na-reset ang module', {
-        description: 'Subukan muli mamaya. (Try again later.)',
-      })
+      toast.error('Hindi na-reset ang module')
     } finally {
-      setIsResetting(false)
+      setIsLoading(false)
     }
-  }, [user?.id, init])
+  }, [user?.id, init, resetAnswerProgress])
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
+        <LoadingState message="Naglo-load ng aralin..." />
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
+        <ErrorState
+          description="Hindi ma-load ang aralin ngayon. Pakisubukan muli."
+          onRetry={() => void init()}
+        />
+      </div>
+    )
+  }
 
   if (moduleComplete) {
+    const accuracy = Math.round(status?.overallAccuracy ?? 0)
     const hasPassed = Boolean(
       status?.module2Unlocked ||
-        (status?.overallAccuracy ?? 0) >= 80 ||
+        accuracy >= 80 ||
         status?.isComplete
     )
-    const accuracy = Math.round(status?.overallAccuracy ?? 0)
 
     return (
-      <PracticePageLayout className="flex items-center justify-center">
+      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
         <PracticeCompletion
           title="Natapos mo na ang Module 1!"
           message={
@@ -354,7 +479,7 @@ export const SyllableModulePage: React.FC = () => {
           onRetry={() => void handleResetModule()}
           retryLabel="Subukan Ulit"
           retryLabelEn="Try Again"
-          retrying={isResetting}
+          retrying={isLoading}
           onExit={() => navigate('/trail')}
           exitLabel="Pumunta sa Pamana Trail"
           illustration={
@@ -368,254 +493,249 @@ export const SyllableModulePage: React.FC = () => {
             />
           }
         />
-      </PracticePageLayout>
+      </div>
     )
   }
 
-  const steps: PracticeStep[] | undefined = status
-    ? SUB_LEVELS.map((sl) => {
-        const acc = status.subLevelAccuracies[sl] ?? 0
-        const label = SUB_LEVEL_LABELS[sl].fil.split('. ')[1]
-        return {
-          label: acc > 0 ? `${label} · ${Math.round(acc)}%` : label,
-          state:
-            status.currentSubLevel === sl
-              ? 'current'
-              : acc >= 80
-                ? 'done'
-                : 'pending',
-        }
-      })
-    : undefined
-
-  const lessonsLeft = status
-    ? SUB_LEVELS.filter((sl) => (status.subLevelAccuracies[sl] ?? 0) < 80).length
-    : null
+  if (!currentSet || !status) return null
 
   return (
-    <PracticePageLayout maxWidth="5xl">
-      <PracticeHeader
-        title="Module 1: Pakinggan at Kilalanin"
-        subtitle="Pinto ng Probinsya · Pagsama ng mga Tunog"
-        backLabel="Pamana Trail"
-        onBack={() => navigate('/trail')}
-        sticky
-        steps={steps}
-        accuracy={status ? Math.round(status.moduleAccuracy) : null}
-        itemsLeft={
-          lessonsLeft === null
-            ? undefined
-            : {
-                fil: `Natitira: ${lessonsLeft} aralin`,
-                en: `${lessonsLeft} ${lessonsLeft === 1 ? 'lesson' : 'lessons'} left`,
-              }
-        }
-        progressLabel={
-          status
-            ? `Katumpakan ng Module · Kailangan: 80%`
-            : undefined
-        }
-        progressLabelEn={
-          status
-            ? `Module Accuracy · Required: 80%`
-            : undefined
-        }
-        progressValue={status ? Math.round(status.moduleAccuracy) : undefined}
-      />
-      {currentSet?.difficultyTier && (
-        <div className="mb-3 flex justify-end">
-          <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
-            {TIER_LABELS[currentSet.difficultyTier]}
-          </Badge>
+    <div
+      className="relative h-screen w-full bg-cover bg-center flex flex-col font-sans overflow-hidden"
+      style={{ backgroundImage: "url('/images/module-bg/m-Farm.jpg')" }}
+    >
+      <div data-decorative className="absolute inset-0 bg-black/15 z-0 pointer-events-none" />
+
+      {/* Top Bar: title centred, controls left, HUD upper right. */}
+      <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
+        <div className="flex flex-col items-start gap-3 z-30">
+          <button
+            onClick={() => navigate('/trail')}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[3]" />
+            Pamana Trail
+          </button>
+          <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
         </div>
-      )}
 
-      {isLoading ? (
-        <LoadingState message="Naglo-load ng aralin..." />
-      ) : loadError ? (
-        <ErrorState
-          description="Hindi ma-load ang aralin ngayon. Pakisubukan muli."
-          onRetry={() => void init()}
-        />
-      ) : currentSet ? (
-        <PracticeStage
-          split={currentSet.subLevel !== 'pagsama'}
-          stage={
-            <>
-              <NPCDialogue
-                npc="lolo"
-                line={NPC_LINES[currentSet.subLevel].fil}
-                lineEn={NPC_LINES[currentSet.subLevel].en}
-                audioUrl={`/static/assets/audio/npc/lolo_mod2_${currentSet.subLevel}.mp3`}
-                celebrate={celebrate}
-                resetKey={`${currentSet.subLevel}-${currentSet.setId}`}
-              />
+        {/* Center: Title Image (decorative in Focus View) */}
+        <div data-decorative className="absolute top-0 left-1/2 -translate-x-1/2 z-10 w-full flex justify-center pointer-events-none pt-2 md:pt-4">
+          <img
+            src="/images/moduletitles/C_m1.png"
+            alt="Module 1"
+            className="w-[240px] sm:w-[300px] md:w-[400px] lg:w-[500px] object-contain drop-shadow-2xl"
+          />
+        </div>
 
-              {advanceError && (
-                <FeedbackBanner variant="info" assertive>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <BilingualText
-                      as="p"
-                      fil="Hindi ma-load ang susunod na gawain."
-                      en="The next activity could not be loaded."
-                      filClassName="text-sm"
-                      enClassName="text-xs opacity-80"
-                    />
-                    <Button
-                      size="sm"
-                      variant="gold"
-                      className="text-stone-900 [&_svg]:text-stone-900"
-                      onClick={() =>
-                        void advance(advanceError.subLevel, advanceError.setId)
-                      }
-                    >
-                      <BilingualText
-                        as="span"
-                        fil={STRINGS.retry.fil}
-                        en={STRINGS.retry.en}
-                        filClassName="text-sm font-semibold"
-                        enClassName="text-xs font-normal opacity-80"
-                      />
-                    </Button>
-                  </div>
-                </FeedbackBanner>
+        <div className="relative z-30 flex flex-col items-end gap-2 md:flex-row md:items-center md:gap-3">
+          <ProgressPill
+            value={moduleComplete ? 100 : answerProgress.progress}
+            label={
+              moduleComplete
+                ? '100%'
+                : `${answerProgress.correctItems}/${SUB_LEVELS.length * SETS_PER_SUB_LEVEL}`
+            }
+          />
+          <AccuracyChip accuracy={status?.moduleAccuracy ?? null} />
+          {currentSet.difficultyTier && (
+            <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+              {TIER_LABELS[currentSet.difficultyTier]}
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      {/* Sub-level Steps (decorative; the progress pill above stays visible) */}
+      <div data-decorative className="relative z-20 flex justify-center flex-wrap gap-2 md:gap-4 mt-2 md:mt-4 px-4">
+        {SUB_LEVELS.map((sl) => {
+          const acc = status.subLevelAccuracies[sl] ?? 0
+          const label = SUB_LEVEL_LABELS[sl].fil.split('. ')[1]
+          const isCurrent = status.currentSubLevel === sl
+          const isDone = Math.round(acc) >= 80
+
+          return (
+            <div
+              key={sl}
+              className={cn(
+                'px-5 py-2 md:px-7 md:py-2.5 rounded-full font-bold text-sm md:text-base border-b-4 shadow-md whitespace-nowrap transition-all',
+                isCurrent
+                  ? 'bg-amber-400 border-amber-500 text-amber-950 scale-105'
+                  : isDone
+                  ? 'bg-green-500 border-green-600 text-white'
+                  : 'bg-gray-200 border-gray-300 text-gray-600'
               )}
+            >
+              {acc > 0 ? `${label} - ${Math.round(acc)}%` : label}
+            </div>
+          )
+        })}
+      </div>
 
-              {currentSet.subLevel === 'pagsama' ? (
-                <PromptStage
-                  variant="equation"
-                  ariaLabel="Pagsamahin ang mga tunog (Blend the sounds)"
-                >
-                  <div className="flex flex-wrap flex-col items-center justify-center gap-4 sm:flex-row sm:gap-4">
-                    <div className="flex min-w-0 flex-col items-center gap-2">
-                      <AudioPlayer
-                        audioUrl={currentSet.consonantAudioUrl ?? ''}
-                        size="md"
-                        label="Pakinggan ang katinig"
-                        labelEn="Listen to the consonant"
-                      />
-                      <span className="font-heading text-2xl font-bold text-white">
-                        {currentSet.consonant}
-                      </span>
-                      <BilingualText
-                        as="span"
-                        fil={UI_TEXT.consonant.fil}
-                        en={UI_TEXT.consonant.en}
-                        filClassName="text-xs text-green-300"
-                        enClassName="text-[10px] text-green-200/60"
-                      />
-                    </div>
-                    <span className="text-3xl text-white/40" aria-hidden="true">
-                      +
-                    </span>
-                    <div className="flex min-w-0 flex-col items-center gap-2">
-                      <AudioPlayer
-                        audioUrl={currentSet.vowelAudioUrl ?? ''}
-                        size="md"
-                        label="Pakinggan ang patinig"
-                        labelEn="Listen to the vowel"
-                      />
-                      <span className="font-heading text-2xl font-bold text-white">
-                        {currentSet.vowel}
-                      </span>
-                      <BilingualText
-                        as="span"
-                        fil={UI_TEXT.vowel.fil}
-                        en={UI_TEXT.vowel.en}
-                        filClassName="text-xs text-green-300"
-                        enClassName="text-[10px] text-green-200/60"
-                      />
-                    </div>
-                    <span className="text-3xl text-white/40" aria-hidden="true">
-                      =
-                    </span>
-                    <div className="flex min-w-0 flex-col items-center gap-2">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-white/20 bg-white/10 sm:h-20 sm:w-20">
-                        <span className="text-3xl font-bold text-white/30">?</span>
-                      </div>
-                      <BilingualText
-                        as="span"
-                        fil={UI_TEXT.result.fil}
-                        en={UI_TEXT.result.en}
-                        filClassName="text-xs text-green-300"
-                        enClassName="text-[10px] text-green-200/60"
-                      />
-                    </div>
+      {/* Main Game Content */}
+      <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-4 mt-2 md:mt-3 z-10 gap-3 md:gap-5">
+        
+        {/* NPC Dialogue */}
+        <div className="w-full flex justify-center z-30 mb-6 md:mb-8">
+          <NPCDialogue
+            npc="lolo"
+            line={NPC_LINES[currentSet.subLevel].fil}
+            lineEn={NPC_LINES[currentSet.subLevel].en}
+            audioUrl={`/static/assets/audio/npc/lolo_mod2_${currentSet.subLevel}.mp3`}
+            celebrate={celebrate}
+            resetKey={`${currentSet.subLevel}-${currentSet.setId}`}
+            moduleNumber={1}
+          />
+        </div>
+
+        {/* Equation Board (Border only on bottom) */}
+        <div
+          className="relative w-full max-w-2xl bg-cover bg-center bg-no-repeat rounded-3xl p-6 shadow-2xl flex flex-col items-center min-h-[160px] justify-center border-b-[8px] border-[#C2410C]"
+          style={{ backgroundImage: "url('/images/module-bg/m1_w.png')" }}
+        >
+          <div className="relative z-10 w-full flex items-center justify-center">
+            {currentSet.subLevel === 'pagsama' ? (
+              <div className="flex flex-wrap flex-row items-center justify-center gap-4 sm:gap-8">
+                <div className="flex flex-col items-center gap-1">
+                  <div onClickCapture={() => duckBGM(2000)}>
+                    <AudioPlayer
+                      audioUrl={currentSet.consonantAudioUrl ?? ''}
+                      fallbackText={currentSet.consonant}
+                      size="md"
+                      label=""
+                      labelEn=""
+                    />
                   </div>
-                </PromptStage>
-              ) : (
-                <PromptStage
-                  variant="audio"
-                  ariaLabel="Pakinggan ang tunog (Listen to the sound)"
-                >
+                  <span className="font-black text-3xl md:text-4xl text-white drop-shadow-md">
+                    {currentSet.consonant}
+                  </span>
+                  <span className="text-xs text-white/90 font-bold drop-shadow-sm">
+                    {UI_TEXT.consonant.fil}
+                  </span>
+                </div>
+                <span className="text-4xl font-black text-white/50">+</span>
+                <div className="flex flex-col items-center gap-1">
+                  <div onClickCapture={() => duckBGM(2000)}>
+                    <AudioPlayer
+                      audioUrl={currentSet.vowelAudioUrl ?? ''}
+                      fallbackText={currentSet.vowel}
+                      size="md"
+                      label=""
+                      labelEn=""
+                    />
+                  </div>
+                  <span className="font-black text-3xl md:text-4xl text-white drop-shadow-md">
+                    {currentSet.vowel}
+                  </span>
+                  <span className="text-xs text-white/90 font-bold drop-shadow-sm">
+                    {UI_TEXT.vowel.fil}
+                  </span>
+                </div>
+                <span className="text-4xl font-black text-white/50">=</span>
+                <div className="flex flex-col items-center gap-1">
+                  <div className="w-16 h-16 border-4 border-dashed border-white/60 rounded-xl flex items-center justify-center bg-black/10 shadow-inner">
+                    <span className="text-4xl font-black text-white/60">?</span>
+                  </div>
+                  <span className="text-xs text-white/90 font-bold drop-shadow-sm mt-1">
+                    {UI_TEXT.result.fil}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-4">
+                <div onClickCapture={() => duckBGM(2000)}>
                   <AudioPlayer
                     audioUrl={currentSet.audioUrl}
+                    fallbackText={currentSet.targetSyllable}
                     size="lg"
-                    label="Pakinggan ang tunog"
-                    labelEn="Listen to the sound"
+                    label=""
+                    labelEn=""
                   />
-                  <BilingualText
-                    as="p"
-                    fil={UI_TEXT.listenAgain.fil}
-                    en={UI_TEXT.listenAgain.en}
-                    className="text-center"
-                    filClassName="text-sm text-green-300"
-                    enClassName="text-xs text-green-200/70"
-                  />
-                </PromptStage>
-              )}
+                </div>
+                <BilingualText
+                  as="p"
+                  fil={UI_TEXT.listenAgain.fil}
+                  en={UI_TEXT.listenAgain.en}
+                  className="text-center"
+                  filClassName="text-sm font-black text-white drop-shadow-md"
+                  enClassName="text-xs text-white/80 font-bold"
+                />
+              </div>
+            )}
+          </div>
+        </div>
 
-              <FeedbackSlot>
-                {feedback && (
-                  <FeedbackBanner
-                    variant={feedback}
-                    assertive={feedback === 'incorrect'}
+        {/* Options / Choices */}
+        <div className="relative w-full max-w-2xl px-4 md:px-0 mt-2">
+          {showGesture && (
+            <GestureDemo label={GESTURE_LABEL} onComplete={finishGesture} />
+          )}
+          <div className="grid grid-cols-4 gap-3 md:gap-6 w-full">
+            {currentSet.options.map((opt) => {
+              const isSelected = selectedId === opt.id
+              const isCorrect = correctId === opt.id
+              const isWrong = isSelected && !isCorrect
+              const isFaded = fadedId === opt.id
+
+              let bgImg = '/images/Y_button.png'
+              if (isCorrect) bgImg = '/images/G_button.png'
+              else if (isWrong) bgImg = '/images/R_button.png'
+
+              return (
+                <button
+                  key={opt.id}
+                  aria-label={isFaded ? `${opt.label} (tinanggal)` : opt.label}
+                  onClick={() => handleSelect(opt.id)}
+                  disabled={
+                    showGesture ||
+                    isSubmitting ||
+                    isFaded ||
+                    (!!selectedId && !isWrong)
+                  }
+                  className={cn(
+                    'relative aspect-square flex items-center justify-center bg-contain bg-center bg-no-repeat transition-transform hover:scale-105 active:scale-95 disabled:hover:scale-100 outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-[20%] overflow-hidden drop-shadow-md',
+                    isFaded && 'opacity-25 grayscale'
+                  )}
+                  style={{ backgroundImage: `url(${bgImg})` }}
+                >
+                  <span 
+                    className="text-3xl md:text-5xl font-black text-white mt-1 md:mt-2 drop-shadow-[0_4px_2px_rgba(0,0,0,0.4)]"
+                    style={{ 
+                      WebkitTextStroke: '2px #2A1B10',
+                      paintOrder: 'stroke fill'
+                    }}
                   >
-                    <BilingualText
-                      fil={
-                        feedback === 'correct'
-                          ? STRINGS.correct.fil
-                          : 'Halos! Subukan ulit.'
-                      }
-                      en={
-                        feedback === 'correct'
-                          ? STRINGS.correct.en
-                          : 'Almost! Try again.'
-                      }
-                    />
-                  </FeedbackBanner>
-                )}
-              </FeedbackSlot>
-            </>
-          }
-          tray={
-            <div className="space-y-4">
-              <OptionGrid
-                options={currentSet.options}
-                selectedId={selectedId}
-                correctId={correctId}
-                onSelect={(id) => void handleSelect(id)}
-                type="text"
-                attempts={attempts}
-                disabled={isSubmitting}
-              />
+                    {opt.label}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
-              {attempts >= HINT_AFTER_ATTEMPTS && (
-                <FeedbackBanner variant="hint">
-                  <BilingualText
-                    as="p"
-                    fil="💡 Ang gintong kahon ang tamang sagot!"
-                    en="💡 The golden box is the correct answer!"
-                    filClassName="text-sm"
-                    enClassName="text-xs opacity-80"
-                  />
-                </FeedbackBanner>
-              )}
+        {/* Feedback Area: stage-based guidance instead of a generic retry */}
+        <div className="w-full flex items-center justify-center mt-2">
+          {feedback === 'correct' && (
+            <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
+              {STRINGS.correct.fil}
             </div>
-          }
-        />
-      ) : null}
-    </PracticePageLayout>
+          )}
+          <ScaffoldMessage
+            stage={stage}
+            target={currentSet.targetSyllable.toUpperCase()}
+            parts={
+              currentSet.subLevel === 'pagsama'
+                ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
+                    Boolean
+                  )
+                : []
+            }
+            onReplay={replayVoice}
+            onConfirm={handleGuidedConfirm}
+          />
+        </div>
+      </div>
+    </div>
   )
 }
 

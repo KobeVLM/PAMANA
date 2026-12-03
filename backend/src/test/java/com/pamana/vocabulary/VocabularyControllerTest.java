@@ -65,7 +65,7 @@ public class VocabularyControllerTest {
                 // and seeds the 25 standard items. Just assert that seeding took place
                 // successfully.
                 long itemsCount = vocabularyItemRepository.count();
-                assertEquals(25, itemsCount, "Standard vocabulary items should be pre-seeded by DbSeeder.");
+                assertEquals(19, itemsCount, "Standard vocabulary items should be pre-seeded by DbSeeder.");
 
                 // Register Learner
                 RegisterRequest registerReq = new RegisterRequest(
@@ -172,7 +172,6 @@ public class VocabularyControllerTest {
         @Test
         public void testTieredMatchOptionsAndDbDialogueTemplates() throws Exception {
                 var mata = vocabularyItemRepository.findByWord("mata").orElseThrow();
-                var laro = vocabularyItemRepository.findByWord("laro").orElseThrow();
 
                 mockMvc.perform(get("/api/vocabulary/match/" + mata.getId())
                                 .header("Authorization", "Bearer " + token)
@@ -182,12 +181,144 @@ public class VocabularyControllerTest {
                                 .andExpect(jsonPath("$.difficultyTier", is("FOUNDATIONAL")))
                                 .andExpect(jsonPath("$.options", hasSize(4)));
 
-                mockMvc.perform(get("/api/vocabulary/gamitin/" + laro.getId())
+                mockMvc.perform(get("/api/vocabulary/gamitin/" + mata.getId())
                                 .header("Authorization", "Bearer " + token)
                                 .param("tier", "CHALLENGE"))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
                                 .andExpect(jsonPath("$.sentenceTemplate", containsString("____")))
                                 .andExpect(jsonPath("$.sentenceTemplate", not(is("Ito ay ____."))));
+        }
+
+        @Test
+        public void testDeterministicMatchOptionsAndGamitinDialogue() throws Exception {
+                // 1. Fetch next word (mata)
+                MvcResult nextWordResult = mockMvc.perform(get("/api/vocabulary/next")
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andReturn();
+
+                String wordResponseStr = nextWordResult.getResponse().getContentAsString();
+                String wordIdStr = objectMapper.readTree(wordResponseStr).get("wordId").asText();
+
+                // 2. Verify repeated calls to getMatchOptions return the exact same options in identical order
+                MvcResult matchInitialResult = mockMvc.perform(get("/api/vocabulary/match/" + wordIdStr)
+                                .header("Authorization", "Bearer " + token)
+                                .param("step", "kilalanin"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.options", hasSize(4)))
+                                .andReturn();
+                String initialMatchJson = matchInitialResult.getResponse().getContentAsString();
+
+                for (int i = 0; i < 5; i++) {
+                        MvcResult repeatMatchResult = mockMvc.perform(get("/api/vocabulary/match/" + wordIdStr)
+                                        .header("Authorization", "Bearer " + token)
+                                        .param("step", "kilalanin"))
+                                        .andExpect(status().isOk())
+                                        .andReturn();
+                        assertEquals(initialMatchJson, repeatMatchResult.getResponse().getContentAsString(),
+                                        "Match options output must be deterministic across repeated calls");
+                }
+
+                // 3. Verify repeated calls to getGamitinDialogue return the exact same options in identical order
+                MvcResult gamitinInitialResult = mockMvc.perform(get("/api/vocabulary/gamitin/" + wordIdStr)
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.options", hasSize(3)))
+                                .andReturn();
+                String initialGamitinJson = gamitinInitialResult.getResponse().getContentAsString();
+
+                for (int i = 0; i < 5; i++) {
+                        MvcResult repeatGamitinResult = mockMvc.perform(get("/api/vocabulary/gamitin/" + wordIdStr)
+                                        .header("Authorization", "Bearer " + token))
+                                        .andExpect(status().isOk())
+                                        .andReturn();
+                        assertEquals(initialGamitinJson, repeatGamitinResult.getResponse().getContentAsString(),
+                                        "Gamitin dialogue options output must be deterministic across repeated calls");
+                }
+        }
+
+
+        @Test
+        public void testGetNextWord_WhenModule2Locked_ReturnsForbidden() throws Exception {
+                // Lock Module 2
+                ModuleProgress m2 = moduleProgressRepository.findByUserIdAndModuleNumber(userId, 2)
+                                .orElseThrow(() -> new IllegalStateException("Module progress 2 not initialized"));
+                m2.setIsUnlocked(false);
+                moduleProgressRepository.save(m2);
+
+                // Both with explicit moduleNumber=2 and default (no param)
+                mockMvc.perform(get("/api/vocabulary/next")
+                                .header("Authorization", "Bearer " + token)
+                                .param("moduleNumber", "2"))
+                                .andExpect(status().isForbidden());
+
+                mockMvc.perform(get("/api/vocabulary/next")
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        public void testGetNextWord_WhenModule3Locked_ReturnsForbidden() throws Exception {
+                // Module 3 is locked by default
+                mockMvc.perform(get("/api/vocabulary/next")
+                                .header("Authorization", "Bearer " + token)
+                                .param("moduleNumber", "3"))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        public void testRecordProgress_WhenModule2Locked_ReturnsForbidden() throws Exception {
+                // Lock Module 2
+                ModuleProgress m2 = moduleProgressRepository.findByUserIdAndModuleNumber(userId, 2)
+                                .orElseThrow(() -> new IllegalStateException("Module progress 2 not initialized"));
+                m2.setIsUnlocked(false);
+                moduleProgressRepository.save(m2);
+
+                VocabularyItem selfBodyWord = vocabularyItemRepository.findByDomain("self_body").get(0);
+                VocabularyProgressRequest req = new VocabularyProgressRequest(selfBodyWord.getId(), "kilalanin", true);
+
+                mockMvc.perform(post("/api/vocabulary/progress")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        public void testRecordProgress_WhenModule3Locked_ReturnsForbidden() throws Exception {
+                // Module 3 is locked by default
+                VocabularyItem familyHomeWord = vocabularyItemRepository.findByDomain("family_home").get(0);
+                VocabularyProgressRequest req = new VocabularyProgressRequest(familyHomeWord.getId(), "kilalanin", true);
+
+                mockMvc.perform(post("/api/vocabulary/progress")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        public void testGetNextWordAndRecordProgress_WhenModule3Unlocked_Succeeds() throws Exception {
+                // Unlock Module 3
+                ModuleProgress m3 = moduleProgressRepository.findByUserIdAndModuleNumber(userId, 3)
+                                .orElseThrow(() -> new IllegalStateException("Module progress 3 not initialized"));
+                m3.setIsUnlocked(true);
+                moduleProgressRepository.save(m3);
+
+                mockMvc.perform(get("/api/vocabulary/next")
+                                .header("Authorization", "Bearer " + token)
+                                .param("moduleNumber", "3"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.domain", is("family_home")));
+
+                VocabularyItem familyHomeWord = vocabularyItemRepository.findByDomain("family_home").get(0);
+                VocabularyProgressRequest req = new VocabularyProgressRequest(familyHomeWord.getId(), "kilalanin", true);
+
+                mockMvc.perform(post("/api/vocabulary/progress")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(req)))
+                                .andExpect(status().isCreated());
         }
 }

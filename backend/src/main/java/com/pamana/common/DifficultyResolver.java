@@ -2,6 +2,10 @@ package com.pamana.common;
 
 import com.pamana.auth.User;
 import com.pamana.auth.UserRepository;
+import com.pamana.adaptive.AdaptiveTier;
+import com.pamana.adaptive.AdaptiveTierResolver;
+import com.pamana.progress.AnswerEvent;
+import com.pamana.progress.AnswerEventRepository;
 import com.pamana.syllable.SyllableProgress;
 import com.pamana.syllable.SyllableProgressRepository;
 import com.pamana.vocabulary.VocabularyItem;
@@ -23,16 +27,22 @@ public class DifficultyResolver {
     private final SyllableProgressRepository syllableProgressRepository;
     private final WordMasteryRepository wordMasteryRepository;
     private final VocabularyItemRepository vocabularyItemRepository;
+    private final AnswerEventRepository answerEventRepository;
+    private final AdaptiveTierResolver adaptiveTierResolver;
 
     public DifficultyResolver(
             UserRepository userRepository,
             SyllableProgressRepository syllableProgressRepository,
             WordMasteryRepository wordMasteryRepository,
-            VocabularyItemRepository vocabularyItemRepository) {
+            VocabularyItemRepository vocabularyItemRepository,
+            AnswerEventRepository answerEventRepository,
+            AdaptiveTierResolver adaptiveTierResolver) {
         this.userRepository = userRepository;
         this.syllableProgressRepository = syllableProgressRepository;
         this.wordMasteryRepository = wordMasteryRepository;
         this.vocabularyItemRepository = vocabularyItemRepository;
+        this.answerEventRepository = answerEventRepository;
+        this.adaptiveTierResolver = adaptiveTierResolver;
     }
 
     public DifficultyTier resolveForSyllable(UUID userId, String requestedTier) {
@@ -44,6 +54,12 @@ public class DifficultyResolver {
         Optional<DifficultyTier> preferred = resolveUserPreference(userId);
         if (preferred.isPresent()) {
             return preferred.get();
+        }
+
+        Optional<DifficultyTier> adaptive = resolveAdaptiveTier(
+                userId, AdaptiveTierResolver.ITEM_TYPE_SYLLABLE, null);
+        if (adaptive.isPresent()) {
+            return adaptive.get();
         }
 
         List<SyllableProgress> records = syllableProgressRepository.findByUserId(userId);
@@ -64,6 +80,12 @@ public class DifficultyResolver {
         Optional<DifficultyTier> preferred = resolveUserPreference(userId);
         if (preferred.isPresent()) {
             return preferred.get();
+        }
+
+        Optional<DifficultyTier> adaptive = resolveAdaptiveTier(
+                userId, AdaptiveTierResolver.ITEM_TYPE_VOCABULARY, "pakinggan");
+        if (adaptive.isPresent()) {
+            return adaptive.get();
         }
 
         Set<UUID> domainItemIds = vocabularyItemRepository.findByDomain(domain).stream()
@@ -87,6 +109,27 @@ public class DifficultyResolver {
         return userRepository.findById(userId)
                 .map(User::getPreferredDifficulty)
                 .flatMap(DifficultyPreference::toTier);
+    }
+
+    public boolean hasUserPreferredTier(UUID userId) {
+        return resolveUserPreference(userId).isPresent();
+    }
+
+    private Optional<DifficultyTier> resolveAdaptiveTier(UUID userId, String itemType, String excludedStep) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        List<AnswerEvent> recent = answerEventRepository.findTop10ByUserIdAndItemTypeOrderByAnsweredAtDesc(
+                userId, itemType);
+        long scored = recent.stream()
+                .filter(event -> event.getCorrect() != null)
+                .filter(event -> excludedStep == null || !excludedStep.equalsIgnoreCase(event.getStep()))
+                .count();
+        if (scored < 3) {
+            return Optional.empty();
+        }
+        AdaptiveTier tier = adaptiveTierResolver.resolve(userId, itemType, excludedStep);
+        return Optional.of(DifficultyTier.valueOf(tier.value()));
     }
 
     private Optional<DifficultyTier> parseExplicitTier(String requestedTier) {

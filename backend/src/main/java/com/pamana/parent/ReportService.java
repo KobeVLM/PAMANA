@@ -4,17 +4,18 @@ import com.pamana.auth.UserRepository;
 import com.pamana.auth.User;
 import com.pamana.syllable.SyllableProgressRepository;
 import com.pamana.syllable.SyllableProgress;
+import com.pamana.vocabulary.VocabularyItem;
+import com.pamana.vocabulary.VocabularyItemRepository;
+import com.pamana.vocabulary.WordMastery;
 import com.pamana.vocabulary.WordMasteryRepository;
-import com.pamana.vocabulary.dto.WordMasteryStatus;
 import com.pamana.sentence.SentenceProgressRepository;
 import com.pamana.sentence.SentenceProgress;
-import com.pamana.progress.ProgressService;
 import com.pamana.progress.ModuleProgressRepository;
 import com.pamana.progress.ModuleProgress;
+import com.pamana.progress.ModuleLockService;
 import com.pamana.parent.ReportService;
 import com.pamana.parent.ParentReportRepository;
 import com.pamana.parent.ParentReport;
-import com.pamana.parent.dto.DashboardResponse;
 
 
 
@@ -33,9 +34,14 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.Charset;
+import java.nio.charset.CharsetEncoder;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -47,24 +53,27 @@ public class ReportService {
     private final ModuleProgressRepository moduleProgressRepository;
     private final SyllableProgressRepository syllableProgressRepository;
     private final WordMasteryRepository wordMasteryRepository;
+    private final VocabularyItemRepository vocabularyItemRepository;
     private final SentenceProgressRepository sentenceProgressRepository;
     private final ParentReportRepository parentReportRepository;
-    private final ProgressService progressService;
+    private final ModuleLockService moduleLockService;
 
     public ReportService(UserRepository userRepository,
             ModuleProgressRepository moduleProgressRepository,
             SyllableProgressRepository syllableProgressRepository,
             WordMasteryRepository wordMasteryRepository,
+            VocabularyItemRepository vocabularyItemRepository,
             SentenceProgressRepository sentenceProgressRepository,
             ParentReportRepository parentReportRepository,
-            ProgressService progressService) {
+            ModuleLockService moduleLockService) {
         this.userRepository = userRepository;
         this.moduleProgressRepository = moduleProgressRepository;
         this.syllableProgressRepository = syllableProgressRepository;
         this.wordMasteryRepository = wordMasteryRepository;
+        this.vocabularyItemRepository = vocabularyItemRepository;
         this.sentenceProgressRepository = sentenceProgressRepository;
         this.parentReportRepository = parentReportRepository;
-        this.progressService = progressService;
+        this.moduleLockService = moduleLockService;
     }
 
     @Transactional
@@ -79,15 +88,22 @@ public class ReportService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "Hindi nakita ang module progress record."));
 
-        if (!progress.getIsComplete()) {
+        boolean isComplete = Boolean.TRUE.equals(progress.getIsComplete());
+        boolean hasAttempts = moduleLockService.hasAttemptData(userId, moduleNumber);
+        if (!isComplete && !hasAttempts) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Hindi pa tapos ang module na ito upang ma-download ang report.");
+                    "Walang naitalang pagtatangka sa module na ito upang makabuo ng report.");
         }
 
         // 2. Aggregate Module Details
         String moduleTitle = getModuleTitle(moduleNumber);
         String accuracyStr = progress.getAccuracy() != null ? progress.getAccuracy().toString() + "%" : "N/A";
         String dateStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        // Email is optional (username-only accounts store null), so fall back to
+        // a label instead of passing null to PDPageContentStream.showText.
+        String learnerEmail = (user.getEmail() == null || user.getEmail().isBlank())
+                ? "Walang naka-link na email"
+                : user.getEmail();
 
         // 3. Compile PDF using Apache PDFBox
         try (PDDocument document = new PDDocument()) {
@@ -124,7 +140,7 @@ public class ReportService {
                 stream.newLineAtOffset(50, yOffset);
                 stream.showText("Pangalan ng Mag-aaral (Learner): ");
                 stream.setFont(fontRegular, 11);
-                stream.showText(user.getName());
+                stream.showText(pdfSafe(user.getName()));
                 stream.endText();
 
                 yOffset -= 20;
@@ -133,7 +149,7 @@ public class ReportService {
                 stream.newLineAtOffset(50, yOffset);
                 stream.showText("Email ng Account: ");
                 stream.setFont(fontRegular, 11);
-                stream.showText(user.getEmail());
+                stream.showText(pdfSafe(learnerEmail));
                 stream.endText();
 
                 yOffset -= 20;
@@ -168,18 +184,29 @@ public class ReportService {
                 stream.newLineAtOffset(50, yOffset);
                 stream.showText("Katayuan ng Module (Module Status): ");
                 stream.setFont(fontRegular, 11);
-                stream.showText("Kumpleto at Mastered na!");
+                stream.showText(isComplete ? "Kumpleto at Mastered na!" : "Kasalukuyang ginagawa (Partial Progress)");
                 stream.endText();
 
+                // Make it unambiguous that a partial report is not a certificate
+                // of completion.
+                if (!isComplete) {
+                    yOffset -= 20;
+                    stream.beginText();
+                    stream.setFont(fontRegular, 10);
+                    stream.newLineAtOffset(50, yOffset);
+                    stream.showText("Paalala: hindi pa kumpleto ang module na ito. Ipinapakita ang kasalukuyang progreso.");
+                    stream.endText();
+                }
+
                 // Segment content based on module
-                yOffset -= 40;
+                yOffset -= isComplete ? 40 : 20;
                 if (moduleNumber == 1) {
-                    yOffset = renderSyllableReportContent(stream, userId, fontBold, fontRegular, yOffset);
+                    yOffset = renderSyllableReportContent(stream, userId, progress, fontBold, fontRegular, yOffset);
                 } else if (moduleNumber == 2 || moduleNumber == 3) {
-                    yOffset = renderVocabularyReportContent(stream, userId, moduleNumber, fontBold, fontRegular,
+                    yOffset = renderVocabularyReportContent(stream, userId, moduleNumber, progress, fontBold, fontRegular,
                             yOffset);
                 } else if (moduleNumber == 4) {
-                    yOffset = renderSentenceReportContent(stream, userId, fontBold, fontRegular, yOffset);
+                    yOffset = renderSentenceReportContent(stream, userId, progress, fontBold, fontRegular, yOffset);
                 }
 
                 // Footer section
@@ -205,8 +232,8 @@ public class ReportService {
         }
     }
 
-    private int renderSyllableReportContent(PDPageContentStream stream, UUID userId, PDType1Font fontBold,
-            PDType1Font fontRegular, int yOffset) throws Exception {
+    private int renderSyllableReportContent(PDPageContentStream stream, UUID userId, ModuleProgress progress,
+            PDType1Font fontBold, PDType1Font fontRegular, int yOffset) throws Exception {
         stream.beginText();
         stream.setFont(fontBold, 12);
         stream.newLineAtOffset(50, yOffset);
@@ -216,13 +243,25 @@ public class ReportService {
         List<SyllableProgress> progressList = syllableProgressRepository.findByUserId(userId);
 
         yOffset -= 20;
+        if (progressList.isEmpty()) {
+            stream.beginText();
+            stream.setFont(fontRegular, 11);
+            stream.newLineAtOffset(60, yOffset);
+            String saved = progress.getAccuracy() != null ? progress.getAccuracy() + "%" : "N/A";
+            stream.showText("Walang detalyadong datos ng pagtatangka (module was reset or unlocked). "
+                    + "Naka-save na marka: " + saved);
+            stream.endText();
+            return yOffset - 20;
+        }
+
         for (SyllableProgress p : progressList) {
             stream.beginText();
             stream.setFont(fontBold, 10);
             stream.newLineAtOffset(60, yOffset);
-            stream.showText("- " + p.getSubLevel().toUpperCase() + " Set " + p.getSetId() + ": ");
+            stream.showText("- " + pdfSafe(p.getSubLevel()).toUpperCase() + " Set " + p.getSetId() + ": ");
             stream.setFont(fontRegular, 10);
-            stream.showText("Attempts: " + p.getAttempts() + ", Accuracy: " + p.getAccuracy() + "%");
+            String accuracy = p.getAccuracy() != null ? p.getAccuracy().toString() : "0";
+            stream.showText("Attempts: " + p.getAttempts() + ", Accuracy: " + accuracy + "%");
             stream.endText();
             yOffset -= 15;
         }
@@ -231,10 +270,18 @@ public class ReportService {
     }
 
     private int renderVocabularyReportContent(PDPageContentStream stream, UUID userId, int moduleNumber,
-            PDType1Font fontBold, PDType1Font fontRegular, int yOffset) throws Exception {
+            ModuleProgress progress, PDType1Font fontBold, PDType1Font fontRegular, int yOffset) throws Exception {
         
-        com.pamana.parent.dto.DashboardResponse metrics = progressService.getDashboardMetrics(userId);
-        List<com.pamana.vocabulary.dto.WordMasteryStatus> wordMasteryList = metrics.getWordMasteryList();
+        // Read exactly what this report needs. getDashboardMetrics() fans out
+        // into ~46 sequential queries (it looks each vocabulary word up on its
+        // own, twice), which pushed Modules 2 and 3 past the browser's report
+        // timeout in production. Two bulk queries are enough here.
+        String domain = moduleNumber == 2 ? "self_body" : "family_home";
+        List<VocabularyItem> domainItems = vocabularyItemRepository.findByDomain(domain);
+        Map<UUID, WordMastery> masteryByItem = new HashMap<>();
+        for (WordMastery mastery : wordMasteryRepository.findByUserId(userId)) {
+            masteryByItem.put(mastery.getVocabItemId(), mastery);
+        }
 
         stream.beginText();
         stream.setFont(fontBold, 12);
@@ -244,14 +291,44 @@ public class ReportService {
 
         yOffset -= 30;
 
-        int masteredWords = metrics.getMasteredCount();
-        int reviewWords = metrics.getNeedsReviewCount();
+        // Counts are scoped to this module's domain, not both vocabulary
+        // modules, so a Module 2 or 3 report never double-counts words.
+        int totalWords = domainItems.size();
+        long masteredWords = 0;
+        long reviewWords = 0;
+        boolean hasAttemptedWords = false;
+        List<VocabularyItem> reviewItems = new ArrayList<>();
+        for (VocabularyItem item : domainItems) {
+            WordMastery mastery = masteryByItem.get(item.getId());
+            String status = mastery != null ? mastery.getStatus() : null;
+            if (status == null || "grey".equalsIgnoreCase(status)) {
+                continue;
+            }
+            hasAttemptedWords = true;
+            if ("green".equalsIgnoreCase(status)) {
+                masteredWords++;
+            } else if ("red".equalsIgnoreCase(status)) {
+                reviewWords++;
+                reviewItems.add(item);
+            }
+        }
+        if (!hasAttemptedWords) {
+            yOffset -= 20;
+            stream.beginText();
+            stream.setFont(fontRegular, 11);
+            stream.newLineAtOffset(60, yOffset);
+            String saved = progress.getAccuracy() != null ? progress.getAccuracy() + "%" : "N/A";
+            stream.showText("Walang detalyadong datos ng pagtatangka (module was reset or unlocked). "
+                    + "Naka-save na marka: " + saved);
+            stream.endText();
+            return yOffset - 20;
+        }
 
         yOffset -= 20;
         stream.beginText();
         stream.setFont(fontRegular, 11);
         stream.newLineAtOffset(60, yOffset);
-        stream.showText("Kabuuang Salitang Mastered (Green): " + masteredWords);
+        stream.showText("Kabuuang Salitang Mastered (Green): " + masteredWords + " / " + totalWords);
         stream.endText();
 
         yOffset -= 15;
@@ -269,15 +346,17 @@ public class ReportService {
             stream.showText("Mga partikular na salitang pagtutuunan ng pansin:");
             stream.endText();
 
-            for (com.pamana.vocabulary.dto.WordMasteryStatus w : wordMasteryList) {
-                if ("red".equalsIgnoreCase(w.getStatus())) {
-                    yOffset -= 15;
-                    stream.beginText();
-                    stream.setFont(fontRegular, 10);
-                    stream.newLineAtOffset(80, yOffset);
-                    stream.showText("- " + w.getWord() + " (Katumpakan: " + w.getOverallAccuracy() + "%)");
-                    stream.endText();
-                }
+            for (VocabularyItem item : reviewItems) {
+                WordMastery mastery = masteryByItem.get(item.getId());
+                double accuracy = mastery != null && mastery.getOverallAccuracy() != null
+                        ? mastery.getOverallAccuracy().doubleValue()
+                        : 0.0;
+                yOffset -= 15;
+                stream.beginText();
+                stream.setFont(fontRegular, 10);
+                stream.newLineAtOffset(80, yOffset);
+                stream.showText("- " + pdfSafe(item.getWord()) + " (Katumpakan: " + accuracy + "%)");
+                stream.endText();
             }
         }
 
@@ -292,18 +371,18 @@ public class ReportService {
         stream.beginText();
         stream.setFont(fontRegular, 10);
         stream.newLineAtOffset(70, yOffset);
-        if (reviewWords > 0) {
-            stream.showText("Sanayin ang bata sa mga pulang salita sa inyong pamamahay gamit ang actual na mga bagay.");
-        } else {
+        if (masteredWords >= totalWords) {
             stream.showText("Magaling! Ipagpatuloy ang mahusay na pagbabasa at paggamit ng Filipino.");
+        } else {
+            stream.showText("Sanayin ang bata sa natitirang salita sa inyong pamamahay gamit ang actual na mga bagay.");
         }
         stream.endText();
 
         return yOffset - 20;
     }
 
-    private int renderSentenceReportContent(PDPageContentStream stream, UUID userId, PDType1Font fontBold,
-            PDType1Font fontRegular, int yOffset) throws Exception {
+    private int renderSentenceReportContent(PDPageContentStream stream, UUID userId, ModuleProgress progress,
+            PDType1Font fontBold, PDType1Font fontRegular, int yOffset) throws Exception {
         stream.beginText();
         stream.setFont(fontBold, 12);
         stream.newLineAtOffset(50, yOffset);
@@ -312,30 +391,86 @@ public class ReportService {
 
         List<SentenceProgress> attempts = sentenceProgressRepository.findByUserId(userId);
 
-        double tier1Avg = attempts.stream().filter(a -> a.getTier() == 1)
-                .mapToDouble(a -> a.getAccuracy().doubleValue()).average().orElse(0.0);
-        double tier2Avg = attempts.stream().filter(a -> a.getTier() == 2)
-                .mapToDouble(a -> a.getAccuracy().doubleValue()).average().orElse(0.0);
+        // Prefer the snapshot saved at completion time; fall back to the live
+        // detail rows for completions that predate the snapshot columns.
+        BigDecimal tier1Avg = progress.getTier1Accuracy() != null
+                ? progress.getTier1Accuracy()
+                : liveTierAverage(attempts, 1);
+        BigDecimal tier2Avg = progress.getTier2Accuracy() != null
+                ? progress.getTier2Accuracy()
+                : liveTierAverage(attempts, 2);
 
         yOffset -= 20;
-        stream.beginText();
-        stream.setFont(fontBold, 11);
-        stream.newLineAtOffset(60, yOffset);
-        stream.showText("- Tier 1: Paturol (Declarative): ");
-        stream.setFont(fontRegular, 11);
-        stream.showText(BigDecimal.valueOf(tier1Avg).setScale(2, RoundingMode.HALF_UP) + "% Accuracy");
-        stream.endText();
+        if (tier1Avg == null && tier2Avg == null) {
+            // The module is complete but its detail rows are gone (restart or
+            // cheat unlock). Report that honestly instead of two fake 0.00%.
+            stream.beginText();
+            stream.setFont(fontRegular, 11);
+            stream.newLineAtOffset(60, yOffset);
+            String saved = progress.getAccuracy() != null ? progress.getAccuracy() + "%" : "N/A";
+            stream.showText("Walang detalyadong datos ng pagtatangka (module was reset or unlocked). "
+                    + "Naka-save na marka: " + saved);
+            stream.endText();
+            return yOffset - 20;
+        }
 
+        renderTierLine(stream, fontBold, fontRegular, yOffset, "- Tier 1: Paturol (Declarative): ", tier1Avg);
         yOffset -= 20;
-        stream.beginText();
-        stream.setFont(fontBold, 11);
-        stream.newLineAtOffset(60, yOffset);
-        stream.showText("- Tier 2: Patanong (Interrogative): ");
-        stream.setFont(fontRegular, 11);
-        stream.showText(BigDecimal.valueOf(tier2Avg).setScale(2, RoundingMode.HALF_UP) + "% Accuracy");
-        stream.endText();
+        renderTierLine(stream, fontBold, fontRegular, yOffset, "- Tier 2: Patanong (Interrogative): ", tier2Avg);
 
         return yOffset - 20;
+    }
+
+    private BigDecimal liveTierAverage(List<SentenceProgress> attempts, int tier) {
+        java.util.OptionalDouble average = attempts.stream()
+                .filter(a -> a.getTier() != null && a.getTier() == tier)
+                .filter(a -> a.getAccuracy() != null)
+                .mapToDouble(a -> a.getAccuracy().doubleValue())
+                .average();
+        return average.isPresent()
+                ? BigDecimal.valueOf(average.getAsDouble()).setScale(2, RoundingMode.HALF_UP)
+                : null;
+    }
+
+    private void renderTierLine(PDPageContentStream stream, PDType1Font fontBold, PDType1Font fontRegular,
+            int yOffset, String label, BigDecimal accuracy) throws Exception {
+        stream.beginText();
+        stream.setFont(fontBold, 11);
+        stream.newLineAtOffset(60, yOffset);
+        stream.showText(label);
+        stream.setFont(fontRegular, 11);
+        stream.showText(accuracy != null
+                ? accuracy.setScale(2, RoundingMode.HALF_UP) + "% Accuracy"
+                : "N/A");
+        stream.endText();
+    }
+
+    private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
+
+    /**
+     * Keeps text inside the WinAnsi character set used by the standard-14 PDF
+     * fonts. Characters outside it (emoji, en/em dashes, curly quotes) make
+     * PDPageContentStream.showText throw, so they are replaced with '?'.
+     */
+    private String pdfSafe(String value) {
+        if (value == null || value.isBlank()) {
+            return "-";
+        }
+        CharsetEncoder encoder = WINDOWS_1252.newEncoder();
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (Character.isHighSurrogate(c) && i + 1 < value.length()
+                    && Character.isLowSurrogate(value.charAt(i + 1))) {
+                out.append('?');
+                i++;
+            } else if (c < 0x20) {
+                out.append(' ');
+            } else {
+                out.append(encoder.canEncode(c) ? c : '?');
+            }
+        }
+        return out.toString().trim();
     }
 
     private String getModuleTitle(int moduleNumber) {

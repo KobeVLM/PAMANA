@@ -3,6 +3,8 @@ package com.pamana.common;
 import com.pamana.auth.Role;
 import com.pamana.auth.User;
 import com.pamana.auth.UserRepository;
+import com.pamana.adaptive.AdaptiveTierResolver;
+import com.pamana.progress.AnswerEventRepository;
 import com.pamana.syllable.SyllableProgress;
 import com.pamana.syllable.SyllableProgressRepository;
 import com.pamana.vocabulary.VocabularyItem;
@@ -30,6 +32,8 @@ class DifficultyResolverTest {
     @Mock private SyllableProgressRepository syllableProgressRepository;
     @Mock private WordMasteryRepository wordMasteryRepository;
     @Mock private VocabularyItemRepository vocabularyItemRepository;
+    @Mock private AnswerEventRepository answerEventRepository;
+    @Mock private AdaptiveTierResolver adaptiveTierResolver;
 
     @InjectMocks private DifficultyResolver resolver;
 
