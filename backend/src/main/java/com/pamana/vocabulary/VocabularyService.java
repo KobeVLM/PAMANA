@@ -10,6 +10,8 @@ import com.pamana.vocabulary.dto.WordMasteryResponse;
 import com.pamana.vocabulary.dto.MatchOptionsResponse;
 import com.pamana.progress.ModuleProgress;
 import com.pamana.common.BaseGameService;
+import com.pamana.common.DifficultyResolver;
+import com.pamana.common.DifficultyTier;
 import com.pamana.common.dto.DialogueResponse;
 
 import org.slf4j.Logger;
@@ -29,45 +31,14 @@ public class VocabularyService extends BaseGameService {
 
     private final VocabularyItemRepository vocabularyItemRepository;
     private final WordMasteryRepository wordMasteryRepository;
-
-    // Hardcoded simple Tagalog dialogue templates aligned to Grade 2 MATATAG
-    // competencies
-    private static final Map<String, String> DIALOGUE_TEMPLATES = new HashMap<>();
-    static {
-        // Module 2: Self & Body (10 words)
-        DIALOGUE_TEMPLATES.put("mata", "Ang aking ____ ay malinaw makakita.");
-        DIALOGUE_TEMPLATES.put("kamay", "Gamitin ang iyong ____ para kumain.");
-        DIALOGUE_TEMPLATES.put("ilong", "Amuyin ang bulaklak gamit ang ____.");
-        DIALOGUE_TEMPLATES.put("bibig", "Ginagamit ko ang aking ____ sa pagsasalita.");
-        DIALOGUE_TEMPLATES.put("tenga", "Pakinggan ang ibon gamit ang ____.");
-        DIALOGUE_TEMPLATES.put("ulo", "Isuot ang sumbrero sa iyong ____.");
-        DIALOGUE_TEMPLATES.put("paa", "Lumalakad ako gamit ang aking ____.");
-        DIALOGUE_TEMPLATES.put("likod", "Tuwid dapat ang iyong ____ kapag nakaupo.");
-        DIALOGUE_TEMPLATES.put("tiyan", "Busog ang aking ____ pagkatapos kumain.");
-        DIALOGUE_TEMPLATES.put("noo", "Malamig ang tapat ng aking ____ kapag nilalagnat.");
-
-        // Module 3: Family & Home (15 words)
-        DIALOGUE_TEMPLATES.put("Nanay", "Tinulungan ko si ____ sa paglilinis ng bahay.");
-        DIALOGUE_TEMPLATES.put("Tatay", "Nagluto si ____ ng masarap na ulam.");
-        DIALOGUE_TEMPLATES.put("Lola", "Masaya si ____ kapag ako ay bumibisita.");
-        DIALOGUE_TEMPLATES.put("Lolo", "Nagkuwento si ____ tungkol sa lumang panahon.");
-        DIALOGUE_TEMPLATES.put("Kuya", "Naglalaro kami ni ____ ng bola sa labas.");
-        DIALOGUE_TEMPLATES.put("Ate", "Tinutulungan ako ni ____ magbasa ng aklat.");
-        DIALOGUE_TEMPLATES.put("bahay", "Malinis at maayos ang aming ____ ngayon.");
-        DIALOGUE_TEMPLATES.put("kain", "Tayo na sa kusina at ____ ng tanghalian.");
-        DIALOGUE_TEMPLATES.put("tulog", "Maaga akong magigising pagkatapos ng mahabang ____.");
-        DIALOGUE_TEMPLATES.put("damit", "Kulay pula ang aking bagong ____ para sa reunion.");
-        DIALOGUE_TEMPLATES.put("sapatos", "Isuot mo ang iyong ____ bago lumabas.");
-        DIALOGUE_TEMPLATES.put("silya", "Umupo ka sa ____ na ito malapit kay Lola.");
-        DIALOGUE_TEMPLATES.put("mesa", "Ihain ang masarap na pagkain sa ibabaw ng ____.");
-        DIALOGUE_TEMPLATES.put("pintuan", "Pakisara ng ____ pagpasok mo.");
-        DIALOGUE_TEMPLATES.put("baso", "Uminom ng tubig sa malinis na ____.");
-    }
+    private final DifficultyResolver difficultyResolver;
 
     public VocabularyService(VocabularyItemRepository vocabularyItemRepository,
-            WordMasteryRepository wordMasteryRepository) {
+            WordMasteryRepository wordMasteryRepository,
+            DifficultyResolver difficultyResolver) {
         this.vocabularyItemRepository = vocabularyItemRepository;
         this.wordMasteryRepository = wordMasteryRepository;
+        this.difficultyResolver = difficultyResolver;
     }
 
     @Transactional(readOnly = true)
@@ -126,19 +97,24 @@ public class VocabularyService extends BaseGameService {
 
     @Transactional(readOnly = true)
     public MatchOptionsResponse getMatchOptions(UUID wordId, String step) {
-        log.info("Compiling match options for wordId: {}, step: {}", wordId, step);
+        return getMatchOptions(wordId, step, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public MatchOptionsResponse getMatchOptions(UUID wordId, String step, UUID userId, String requestedTier) {
+        log.info("Compiling match options for wordId: {}, step: {}, tier: {}", wordId, step, requestedTier);
 
         VocabularyItem target = vocabularyItemRepository.findById(wordId)
                 .orElseThrow(() -> new IllegalArgumentException("Vocabulary item not found with ID: " + wordId));
 
+        DifficultyTier tier = difficultyResolver.resolveForVocabulary(userId, target.getDomain(), requestedTier);
+
         List<VocabularyItem> sameDomainItems = vocabularyItemRepository.findByDomain(target.getDomain());
-        List<VocabularyItem> distractors = sameDomainItems.stream()
+        List<VocabularyItem> pool = sameDomainItems.stream()
                 .filter(item -> !item.getId().equals(wordId))
                 .collect(Collectors.toList());
 
-        // Shuffle and take 3 distractors
-        Collections.shuffle(distractors);
-        List<VocabularyItem> selectedDistractors = distractors.subList(0, Math.min(3, distractors.size()));
+        List<VocabularyItem> selectedDistractors = selectDistractors(target, pool, tier, 3);
 
         // Compile total choices (target + distractors)
         List<MatchOptionsResponse.OptionItem> options = new ArrayList<>();
@@ -150,45 +126,115 @@ public class VocabularyService extends BaseGameService {
         // Shuffle choices for frontend OptionGrid
         Collections.shuffle(options);
 
-        return new MatchOptionsResponse(
+        MatchOptionsResponse response = new MatchOptionsResponse(
                 target.getId(),
                 target.getWord(),
                 target.getImageUrl(),
                 target.getAudioUrl(),
                 options);
+        response.setDifficultyTier(tier);
+        return response;
     }
 
     @Transactional(readOnly = true)
     public DialogueResponse getGamitinDialogue(UUID wordId) {
-        log.info("Compiling dialogue response for wordId: {}", wordId);
+        return getGamitinDialogue(wordId, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public DialogueResponse getGamitinDialogue(UUID wordId, UUID userId, String requestedTier) {
+        log.info("Compiling dialogue response for wordId: {}, tier: {}", wordId, requestedTier);
 
         VocabularyItem target = vocabularyItemRepository.findById(wordId)
                 .orElseThrow(() -> new IllegalArgumentException("Vocabulary item not found with ID: " + wordId));
 
-        String template = DIALOGUE_TEMPLATES.getOrDefault(target.getWord(), "Ito ay ____.");
+        DifficultyTier tier = difficultyResolver.resolveForVocabulary(userId, target.getDomain(), requestedTier);
+        String template = target.getDialogueTemplate() != null ? target.getDialogueTemplate() : "Ito ay ____.";
 
-        // Compile same-domain distractors (only written labels are needed for
-        // DialogueCompletion)
         List<VocabularyItem> sameDomainItems = vocabularyItemRepository.findByDomain(target.getDomain());
-        List<String> distractors = sameDomainItems.stream()
+        List<VocabularyItem> pool = sameDomainItems.stream()
                 .filter(item -> !item.getId().equals(wordId))
-                .map(VocabularyItem::getWord)
                 .collect(Collectors.toList());
 
-        Collections.shuffle(distractors);
+        List<VocabularyItem> selectedDistractors = selectDistractors(target, pool, tier, 2);
+
         List<String> options = new ArrayList<>();
         options.add(target.getWord());
-        options.addAll(distractors.subList(0, Math.min(2, distractors.size()))); // 3 options total (target + 2
-                                                                                 // distractors)
+        for (VocabularyItem dist : selectedDistractors) {
+            options.add(dist.getWord());
+        }
 
         Collections.shuffle(options);
 
-        return new DialogueResponse(
+        DialogueResponse response = new DialogueResponse(
                 target.getId(),
                 template,
                 target.getWord(),
                 options,
                 target.getAudioUrl());
+        response.setDifficultyTier(tier);
+        return response;
+    }
+
+    private List<VocabularyItem> selectDistractors(
+            VocabularyItem target,
+            List<VocabularyItem> pool,
+            DifficultyTier tier,
+            int count) {
+        if (pool.isEmpty() || count <= 0) {
+            return Collections.emptyList();
+        }
+        List<VocabularyItem> remaining = new ArrayList<>(pool);
+        Collections.shuffle(remaining);
+        List<VocabularyItem> chosen = new ArrayList<>();
+
+        String targetWord = target.getWord().toLowerCase();
+        char targetFirst = targetWord.charAt(0);
+        char targetLast = targetWord.charAt(targetWord.length() - 1);
+
+        if (tier == DifficultyTier.FOUNDATIONAL) {
+            Iterator<VocabularyItem> it = remaining.iterator();
+            while (it.hasNext() && chosen.size() < count) {
+                VocabularyItem candidate = it.next();
+                String w = candidate.getWord().toLowerCase();
+                if (w.charAt(0) != targetFirst && w.length() != targetWord.length()) {
+                    chosen.add(candidate);
+                    it.remove();
+                }
+            }
+        } else if (tier == DifficultyTier.CHALLENGE) {
+            if (target.getChallengeDistractors() != null && !target.getChallengeDistractors().isBlank()) {
+                Set<String> curated = Arrays.stream(target.getChallengeDistractors().split(","))
+                        .map(s -> s.trim().toLowerCase())
+                        .filter(s -> !s.isEmpty())
+                        .collect(Collectors.toSet());
+                Iterator<VocabularyItem> it = remaining.iterator();
+                while (it.hasNext() && chosen.size() < count) {
+                    VocabularyItem candidate = it.next();
+                    if (curated.contains(candidate.getWord().toLowerCase())) {
+                        chosen.add(candidate);
+                        it.remove();
+                    }
+                }
+            }
+            Iterator<VocabularyItem> it = remaining.iterator();
+            while (it.hasNext() && chosen.size() < count) {
+                VocabularyItem candidate = it.next();
+                String w = candidate.getWord().toLowerCase();
+                if (w.charAt(0) == targetFirst || w.charAt(w.length() - 1) == targetLast) {
+                    chosen.add(candidate);
+                    it.remove();
+                }
+            }
+        }
+
+        for (VocabularyItem candidate : remaining) {
+            if (chosen.size() >= count) {
+                break;
+            }
+            chosen.add(candidate);
+        }
+        return chosen;
     }
 
     @Transactional

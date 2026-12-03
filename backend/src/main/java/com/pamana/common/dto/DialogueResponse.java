@@ -1,7 +1,6 @@
 package com.pamana.common.dto;
 
-import com.pamana.common.dto.DialogueResponse;
-
+import com.pamana.common.DifficultyTier;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,6 +8,7 @@ public class DialogueResponse {
     private UUID wordId;
     private String sentenceTemplate;
     private String correctWord;
+    private DifficultyTier difficultyTier;
     private List<String> options;
     private String audioUrl;
 
@@ -46,6 +46,14 @@ public class DialogueResponse {
 
     public void setCorrectWord(String correctWord) {
         this.correctWord = correctWord;
+    }
+
+    public DifficultyTier getDifficultyTier() {
+        return difficultyTier;
+    }
+
+    public void setDifficultyTier(DifficultyTier difficultyTier) {
+        this.difficultyTier = difficultyTier;
     }
 
     public List<String> getOptions() {

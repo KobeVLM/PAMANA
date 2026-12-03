@@ -2,6 +2,7 @@ package com.pamana.vocabulary;
 
 import com.pamana.vocabulary.VocabularyItem;
 
+import com.pamana.common.DifficultyTier;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -35,6 +36,17 @@ public class VocabularyItem {
     @NotNull
     @Column(nullable = false)
     private Integer ordinal;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "difficulty_tier", nullable = false, length = 20)
+    private DifficultyTier difficultyTier = DifficultyTier.STANDARD;
+
+    @Column(name = "challenge_distractors", columnDefinition = "TEXT")
+    private String challengeDistractors;
+
+    @Column(name = "dialogue_template", columnDefinition = "TEXT")
+    private String dialogueTemplate;
 
     public VocabularyItem() {
     }
@@ -94,5 +106,29 @@ public class VocabularyItem {
 
     public void setOrdinal(Integer ordinal) {
         this.ordinal = ordinal;
+    }
+
+    public DifficultyTier getDifficultyTier() {
+        return difficultyTier;
+    }
+
+    public void setDifficultyTier(DifficultyTier difficultyTier) {
+        this.difficultyTier = difficultyTier;
+    }
+
+    public String getChallengeDistractors() {
+        return challengeDistractors;
+    }
+
+    public void setChallengeDistractors(String challengeDistractors) {
+        this.challengeDistractors = challengeDistractors;
+    }
+
+    public String getDialogueTemplate() {
+        return dialogueTemplate;
+    }
+
+    public void setDialogueTemplate(String dialogueTemplate) {
+        this.dialogueTemplate = dialogueTemplate;
     }
 }

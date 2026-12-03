@@ -168,4 +168,26 @@ public class VocabularyControllerTest {
                                 .andExpect(jsonPath("$.overallAccuracy", is(100.0)))
                                 .andExpect(jsonPath("$.status", is("green")));
         }
+
+        @Test
+        public void testTieredMatchOptionsAndDbDialogueTemplates() throws Exception {
+                var mata = vocabularyItemRepository.findByWord("mata").orElseThrow();
+                var laro = vocabularyItemRepository.findByWord("laro").orElseThrow();
+
+                mockMvc.perform(get("/api/vocabulary/match/" + mata.getId())
+                                .header("Authorization", "Bearer " + token)
+                                .param("step", "kilalanin")
+                                .param("tier", "FOUNDATIONAL"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("FOUNDATIONAL")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+
+                mockMvc.perform(get("/api/vocabulary/gamitin/" + laro.getId())
+                                .header("Authorization", "Bearer " + token)
+                                .param("tier", "CHALLENGE"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
+                                .andExpect(jsonPath("$.sentenceTemplate", containsString("____")))
+                                .andExpect(jsonPath("$.sentenceTemplate", not(is("Ito ay ____."))));
+        }
 }
