@@ -23,7 +23,7 @@ export function ReplayButton({
       aria-label={`${label} / ${labelEn}`}
       data-speaking={isSpeaking ? "true" : undefined}
       className={cn(
-        "inline-flex min-h-[56px] min-w-[56px] items-center justify-center gap-2 rounded-full border-[3px] border-[#8A4B08] bg-gradient-to-b from-[#FFD36E] to-[#F6B333] px-5 py-2 font-heading text-base font-black text-[#3B240F] shadow-[0_5px_0_#8A4B08] transition-transform hover:scale-105 active:translate-y-0.5 active:shadow-none",
+        "animate-replay-pulse inline-flex min-h-[56px] min-w-[56px] items-center justify-center gap-2 rounded-full border-[3px] border-[#8A4B08] bg-gradient-to-b from-[#FFD36E] to-[#F6B333] px-5 py-2 font-heading text-base font-black text-[#3B240F] shadow-[0_5px_0_#8A4B08] transition-transform hover:scale-105 active:translate-y-0.5 active:shadow-none",
         isSpeaking && "ring-4 ring-white/90",
         className
       )}
