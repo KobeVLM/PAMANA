@@ -21,7 +21,6 @@ import {
   BookOpen,
   Trophy,
   Clock,
-  Map,
   Users,
   UserPlus,
   Check,
