@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { SettingsPage } from './SettingsPage'
 import type { User } from '@/types'
 
 const mockUpdateProfile = vi.fn().mockResolvedValue({} as User)
+const mockUpdatePreferredDifficulty = vi.fn().mockResolvedValue(undefined)
 let mockUser: User | null = null
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     user: mockUser,
     updateProfile: mockUpdateProfile,
+    updatePreferredDifficulty: mockUpdatePreferredDifficulty,
   }),
 }))
 
@@ -28,6 +30,7 @@ describe('SettingsPage', () => {
       email: null,
       role: 'LEARNER',
       gender: 'Lalaki',
+      preferredDifficulty: 'AUTO',
     }
   })
 
@@ -66,6 +69,7 @@ describe('SettingsPage', () => {
       email: 'maria@example.com',
       role: 'LEARNER',
       gender: 'Babae',
+      preferredDifficulty: 'AUTO',
     }
 
     render(<SettingsPage />)
@@ -80,17 +84,15 @@ describe('SettingsPage', () => {
 
     render(<SettingsPage />)
 
-    const girlButton = screen.getByRole('button', { name: /Girl \(Babae\)/i })
+    const girlButton = screen.getByRole('button', { name: /Liway \(Girl\)/i })
     fireEvent.click(girlButton)
 
-    expect(localStorage.getItem('pamana_character')).toBe('Babae')
     expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'pamana_settings_changed' }))
     expect(mockUpdateProfile).toHaveBeenCalledWith('Juan Dela Cruz', 'Babae')
 
-    const boyButton = screen.getByRole('button', { name: /Boy \(Lalaki\)/i })
+    const boyButton = screen.getByRole('button', { name: /Lino \(Boy\)/i })
     fireEvent.click(boyButton)
 
-    expect(localStorage.getItem('pamana_character')).toBe('Lalaki')
     expect(mockUpdateProfile).toHaveBeenCalledWith('Juan Dela Cruz', 'Lalaki')
   })
 
@@ -128,5 +130,15 @@ describe('SettingsPage', () => {
     fireEvent.click(sfxToggle)
 
     expect(localStorage.getItem('pamana_sfx')).toBe('false')
+  })
+
+  it('calls updatePreferredDifficulty when learner selects a tier', async () => {
+    render(<SettingsPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Mahirap/i }))
+
+    await waitFor(() => {
+      expect(mockUpdatePreferredDifficulty).toHaveBeenCalledWith('CHALLENGE')
+    })
   })
 })

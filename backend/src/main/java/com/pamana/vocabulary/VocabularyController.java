@@ -83,19 +83,26 @@ public class VocabularyController {
     @PreAuthorize("hasRole('LEARNER')")
     public ResponseEntity<MatchOptionsResponse> getMatchOptions(
             @PathVariable UUID wordId,
-            @RequestParam String step) {
-        log.info("REST API: Fetch match options for word: {}, step: {}", wordId, step);
+            @RequestParam String step,
+            @RequestParam(required = false) String tier,
+            Principal principal) {
+        UUID userId = UUID.fromString(principal.getName());
+        log.info("REST API: Fetch match options for word: {}, step: {}, tier: {}", wordId, step, tier);
 
-        MatchOptionsResponse response = vocabularyService.getMatchOptions(wordId, step);
+        MatchOptionsResponse response = vocabularyService.getMatchOptions(wordId, step, userId, tier);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/vocabulary/gamitin/{wordId}")
     @PreAuthorize("hasRole('LEARNER')")
-    public ResponseEntity<DialogueResponse> getGamitinDialogue(@PathVariable UUID wordId) {
-        log.info("REST API: Fetch Gamitin dialogue completion details for word: {}", wordId);
+    public ResponseEntity<DialogueResponse> getGamitinDialogue(
+            @PathVariable UUID wordId,
+            @RequestParam(required = false) String tier,
+            Principal principal) {
+        UUID userId = UUID.fromString(principal.getName());
+        log.info("REST API: Fetch Gamitin dialogue completion details for word: {}, tier: {}", wordId, tier);
 
-        DialogueResponse response = vocabularyService.getGamitinDialogue(wordId);
+        DialogueResponse response = vocabularyService.getGamitinDialogue(wordId, userId, tier);
         return ResponseEntity.ok(response);
     }
 
@@ -120,7 +127,8 @@ public class VocabularyController {
                 userId,
                 request.getWordId(),
                 request.getStep(),
-                request.isCorrect()
+                request.isCorrect(),
+                request.getRunId()
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

@@ -71,7 +71,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
   
   const [isSidebarHidden, setIsSidebarHidden] = useState(false)
 
-  const [character, setCharacter] = useState<'Lalaki' | 'Babae'>('Lalaki')
+  const [character, setCharacter] = useState<'Lalaki' | 'Babae'>(user?.gender ?? 'Lalaki')
   const [imageError, setImageError] = useState(false)
   const [isOnboardingCompleted, setIsOnboardingCompleted] = useState(false)
 
@@ -98,13 +98,8 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
 
   useEffect(() => {
     const updateCharacter = () => {
-      const savedChar = localStorage.getItem("pamana_character");
-      if (savedChar === "Lalaki" || savedChar === "Babae") {
-        setCharacter(savedChar);
-        setImageError(false);
-      } else {
-        setCharacter("Lalaki");
-      }
+      setCharacter(user?.gender ?? "Lalaki");
+      setImageError(false);
     };
 
     updateCharacter();
@@ -113,7 +108,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     return () => {
       window.removeEventListener("pamana_settings_changed", updateCharacter);
     };
-  }, []);
+  }, [user?.gender]);
 
   const handleLogout = () => {
     stopAudio();

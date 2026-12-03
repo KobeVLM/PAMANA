@@ -170,6 +170,27 @@ public class VocabularyControllerTest {
         }
 
         @Test
+        public void testTieredMatchOptionsAndDbDialogueTemplates() throws Exception {
+                var mata = vocabularyItemRepository.findByWord("mata").orElseThrow();
+
+                mockMvc.perform(get("/api/vocabulary/match/" + mata.getId())
+                                .header("Authorization", "Bearer " + token)
+                                .param("step", "kilalanin")
+                                .param("tier", "FOUNDATIONAL"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("FOUNDATIONAL")))
+                                .andExpect(jsonPath("$.options", hasSize(4)));
+
+                mockMvc.perform(get("/api/vocabulary/gamitin/" + mata.getId())
+                                .header("Authorization", "Bearer " + token)
+                                .param("tier", "CHALLENGE"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
+                                .andExpect(jsonPath("$.sentenceTemplate", containsString("____")))
+                                .andExpect(jsonPath("$.sentenceTemplate", not(is("Ito ay ____."))));
+        }
+
+        @Test
         public void testDeterministicMatchOptionsAndGamitinDialogue() throws Exception {
                 // 1. Fetch next word (mata)
                 MvcResult nextWordResult = mockMvc.perform(get("/api/vocabulary/next")

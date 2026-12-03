@@ -1,3 +1,6 @@
+export type DifficultyTier = 'FOUNDATIONAL' | 'STANDARD' | 'CHALLENGE'
+export type DifficultyPreference = 'AUTO' | DifficultyTier
+
 export interface User {
   id: string
   name: string
@@ -5,6 +8,7 @@ export interface User {
   gender?: 'Lalaki' | 'Babae'
   email?: string | null
   role: 'LEARNER' | 'PARENT'
+  preferredDifficulty?: DifficultyPreference
 }
 
 export interface AuthContextType {
@@ -29,6 +33,7 @@ export interface AuthContextType {
   }
   updateProfile: (name: string, gender?: 'Lalaki' | 'Babae') => Promise<User>
   logout: () => void
+  updatePreferredDifficulty: (pref: DifficultyPreference) => Promise<void>
 }
 
 export interface ModuleProgress {

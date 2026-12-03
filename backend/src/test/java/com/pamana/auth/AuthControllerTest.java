@@ -61,7 +61,8 @@ public class AuthControllerTest {
                 .andExpect(jsonPath("$.name", is("Juan Cruz")))
                 .andExpect(jsonPath("$.email", is("juan.cruz@example.com")))
                 .andExpect(jsonPath("$.role", is("LEARNER")))
-                .andExpect(jsonPath("$.gender", is("Lalaki")));
+                .andExpect(jsonPath("$.gender", is("Lalaki")))
+                .andExpect(jsonPath("$.preferredDifficulty", is("AUTO")));
 
         // 2. Register the same user again (should fail with 409 Conflict)
         mockMvc.perform(post("/api/auth/register")
@@ -78,6 +79,7 @@ public class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token", notNullValue()))
                 .andExpect(jsonPath("$.user.id", notNullValue()))
+                .andExpect(jsonPath("$.user.preferredDifficulty", is("AUTO")))
                 .andExpect(jsonPath("$.user.username", is("juancruz")))
                 .andExpect(jsonPath("$.user.name", is("Juan Cruz")))
                 .andExpect(jsonPath("$.user.role", is("LEARNER")))

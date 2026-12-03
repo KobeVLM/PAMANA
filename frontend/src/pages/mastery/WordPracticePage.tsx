@@ -4,15 +4,26 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAudio } from "@/contexts/AudioContext";
 import { PracticeCompletion } from "@/components/practice/PracticeCompletion";
+import {
+  AccuracyChip,
+  PracticeModeBadge,
+  PracticeStepRail,
+  ProgressPill,
+} from "@/components/practice/PracticeHud";
+import { GestureDemo } from "@/components/learning/GestureDemo";
+import { ScaffoldMessage } from "@/components/learning/ScaffoldMessage";
 import { NPCDialogue } from "@/components/game/NPCDialogue";
 import { AudioPlayer } from "@/components/game/AudioPlayer";
-import { HINT_AFTER_ATTEMPTS } from "@/components/game/constants";
 import { LoadingState } from "@/components/common/LoadingState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { BilingualText } from "@/components/common/BilingualText";
 import { useAudioElement, useSfx } from "@/hooks/useGameAudio";
+import { usePracticeAnswerProgress } from "@/hooks/usePracticeAnswerProgress";
+import { useFocusView } from "@/hooks/useFocusView";
+import { FocusViewToggle } from "@/components/learning/FocusViewToggle";
 import { useScrollToTop } from "@/hooks/useScrollToTop";
 import { bi } from "@/lib/i18n";
+import { fadedDistractorId, scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import type { ModuleProgress } from "@/types";
 import { ArrowLeft } from "lucide-react";
@@ -50,6 +61,10 @@ const NPC_LINE = bi(
   'Basahin! Alin ang tamang salitang nakasulat?',
   'Read! Which is the correct written word?'
 );
+const GESTURE_LABEL = bi(
+  'Pindutin ang tamang sagot',
+  'Tap the correct answer'
+);
 const ROUND_TOTAL = 5;
 const STEP_LABELS: Record<string, string> = {
   pakinggan: "1. Pakinggan",
@@ -76,7 +91,6 @@ export const WordPracticePage: React.FC = () => {
 
   const [roundWords, setRoundWords] = useState<VocabWord[]>([]);
   const [roundIndex, setRoundIndex] = useState(0);
-  const [score, setScore] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   
   const [currentWord, setCurrentWord] = useState<VocabWord | null>(null);
@@ -99,6 +113,15 @@ export const WordPracticePage: React.FC = () => {
   const hasPlayedNpcRef = useRef(false);
 
   const totalRounds = roundWords.length || ROUND_TOTAL;
+  const answerProgress = usePracticeAnswerProgress(totalRounds, {
+    itemType: "vocabulary_word",
+    moduleNumber: 2,
+  });
+  const { recordAnswer, reset: resetAnswerProgress } = answerProgress;
+
+  const { focusView, toggleFocusView } = useFocusView();
+  const [showGesture, setShowGesture] = useState(true);
+  const finishGesture = useCallback(() => setShowGesture(false), []);
 
   useScrollToTop(String(roundIndex));
 
@@ -204,6 +227,7 @@ export const WordPracticePage: React.FC = () => {
       if (picked.length > 0) {
         setCurrentWord(picked[0]);
         setRoundIndex(0);
+        setShowGesture(true);
       }
     } catch (err) {
       setLoadError(err);
@@ -265,28 +289,35 @@ export const WordPracticePage: React.FC = () => {
       const nextIdx = roundIndex + 1;
       setRoundIndex(nextIdx);
       setCurrentWord(roundWords[nextIdx]);
+      setShowGesture(true);
     } else {
       setIsComplete(true);
     }
   }, [roundIndex, roundWords]);
 
-  const handleSelect = useCallback(
-    async (optionId: string) => {
-      if (!currentWord || !correctId || selectedId || isSubmitting) return;
-      
+  const submitAnswer = useCallback(
+    async (optionId: string, guided = false) => {
+      if (!currentWord || !correctId || (selectedId && !guided) || isSubmitting) return;
+
       duckBGM(2000);
-      const isCorrect = optionId === correctId;
-      
+      // Guided confirmation after stage 3 counts as a solved item; the wrong
+      // attempts that led there are already in the answer log.
+      const isCorrect = guided || optionId === correctId;
+      const newAttempts = isCorrect ? attempts : attempts + 1;
+      const attemptStage = scaffoldStage(newAttempts);
+      recordAnswer(currentWord.wordId, isCorrect, "basahin");
+
       setSelectedId(optionId);
       setFeedback(isCorrect ? "correct" : "incorrect");
-      
+
       if (isCorrect) {
         setCelebrate((c) => c + 1);
-        setScore((s) => s + 1);
         playTarget();
       } else {
-        setAttempts((a) => a + 1); // 👈 Increment attempts on wrong answer
+        setAttempts(newAttempts);
         playWrong();
+        // Stage 1 replays the target word alongside the encouragement.
+        if (attemptStage === 1) playTarget();
       }
 
       setIsSubmitting(true);
@@ -302,18 +333,28 @@ export const WordPracticePage: React.FC = () => {
         }
       }, 500);
     },
-    [currentWord, correctId, selectedId, isSubmitting, advance, playTarget, playWrong, duckBGM]
+    [currentWord, correctId, selectedId, isSubmitting, attempts, advance, playTarget, playWrong, duckBGM, recordAnswer]
   );
+
+  const handleSelect = useCallback(
+    (optionId: string) => submitAnswer(optionId),
+    [submitAnswer]
+  );
+
+  const handleGuidedConfirm = useCallback(() => {
+    if (correctId) void submitAnswer(correctId, true);
+  }, [correctId, submitAnswer]);
 
   const handlePlayAgain = useCallback(() => {
     const picked = pickRoundWords(roundWords);
     setRoundWords(picked);
     setRoundIndex(0);
     setCurrentWord(picked[0] ?? null);
-    setScore(0);
+    setShowGesture(true);
+    resetAnswerProgress();
     setIsComplete(false);
     if (bgmRef.current) bgmRef.current.play()?.catch(() => {});
-  }, [roundWords]);
+  }, [roundWords, resetAnswerProgress]);
 
   if (isLoading) {
     return (
@@ -335,7 +376,7 @@ export const WordPracticePage: React.FC = () => {
   }
 
   if (isComplete) {
-    const accuracy = totalRounds > 0 ? Math.round((score / totalRounds) * 100) : 0;
+    const accuracy = answerProgress.accuracy ?? 0;
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
         <PracticeCompletion
@@ -373,102 +414,81 @@ export const WordPracticePage: React.FC = () => {
   const steps = ["pakinggan", "kilalanin", "basahin", "gamitin"];
   const currentStepIndex = 2; // Hardcoded to "basahin" for this practice mode
 
+  const stage = scaffoldStage(attempts);
+  const fadedId = fadedDistractorId(stage, options, correctId);
+
   return (
     <div
       className="relative h-screen w-full bg-cover bg-center flex flex-col font-sans overflow-hidden"
       style={{ backgroundImage: "url('/images/module-bg/m-Garden.jpg')" }}
     >
-      <div className="absolute inset-0 bg-black/10 z-0 pointer-events-none" />
+      <div data-decorative className="absolute inset-0 bg-black/10 z-0 pointer-events-none" />
 
-      {/* TOP BAR */}
+      {/* Top Bar: title centred, controls left, HUD upper right. */}
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
-        
-        <button
-          onClick={() => navigate('/home')}
-          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 mt-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg z-30"
-        >
-          <ArrowLeft className="w-5 h-5 stroke-[3]" />
-          Bumalik
-        </button>
+        <div className="flex flex-col items-start gap-3 z-30">
+          <button
+            onClick={() => navigate('/home')}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
+          >
+            <ArrowLeft className="w-5 h-5 stroke-[3]" />
+            Bumalik
+          </button>
+          <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
+        </div>
 
-        <div className="absolute left-1/2 -translate-x-1/2 top-2 md:top-4 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight">
-          <h1 
-            className="text-4xl md:text-6xl lg:text-7xl font-black text-center tracking-wide"
+        <div data-decorative className="absolute left-1/2 -translate-x-1/2 top-0 md:top-2 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight">
+          <h1
+            className="text-3xl md:text-5xl lg:text-6xl font-black text-center tracking-wide"
             style={{
-              color: "#FFD700", 
-              WebkitTextStroke: "3px black", 
+              color: "#FFD700",
+              WebkitTextStroke: "3px black",
               paintOrder: "stroke fill",
-              textShadow: "0 4px 4px rgba(0,0,0,0.4)", 
+              textShadow: "0 4px 4px rgba(0,0,0,0.4)",
             }}
           >
             Pagsasanay:
           </h1>
-          <h1 
-            className="text-3xl md:text-5xl lg:text-6xl font-black text-center tracking-wide mt-1 md:mt-2"
+          <h1
+            className="text-2xl md:text-4xl lg:text-5xl font-black text-center tracking-wide mt-1 md:mt-2"
             style={{
-              color: "#FFD700", 
-              WebkitTextStroke: "3px black", 
+              color: "#FFD700",
+              WebkitTextStroke: "3px black",
               paintOrder: "stroke fill",
-              textShadow: "0 4px 4px rgba(0,0,0,0.4)", 
+              textShadow: "0 4px 4px rgba(0,0,0,0.4)",
             }}
           >
             Pagtutugma ng Salita
           </h1>
         </div>
-        
-        <div className="flex flex-col items-end z-30 mt-1 gap-3">
-          
-          <div className="flex items-center bg-[#8CC63F] border-[4px] border-[#6A9C2C] rounded-full p-1.5 pr-5 shadow-[0_4px_6px_rgba(0,0,0,0.3)] w-48 md:w-64 lg:w-80">
-            <div className="flex-1 h-5 md:h-8 bg-[#2F6A3E] rounded-full border-[3px] border-[#204D2B] shadow-[inset_0_3px_5px_rgba(0,0,0,0.6)] overflow-hidden relative">
-              <div
-                className="absolute top-0 left-0 h-full bg-[#8CC63F] rounded-full transition-all duration-500 border-r-2 border-[#6A9C2C]"
-                style={{ width: `${Math.round(((roundIndex + 1) / totalRounds) * 100)}%` }}
-              />
-            </div>
-            <span className="ml-2 md:ml-3 text-white font-black text-lg md:text-2xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] min-w-[3ch] text-right tracking-wide">
-              {roundIndex + 1}/{totalRounds}
-            </span>
-          </div>
 
-          <div className="bg-[#2d5e3e]/95 backdrop-blur-md px-4 py-1.5 md:px-6 md:py-2 rounded-full border-4 border-[#a4cba9] shadow-[0_4px_0_#1e422b]">
-            <span className="text-sm md:text-base font-black text-white font-heading drop-shadow-md uppercase tracking-wider">
-              Practice Mode
-            </span>
-          </div>
+        <div className="relative z-30 flex flex-col items-end gap-2 md:flex-row md:items-center md:gap-3">
+          <ProgressPill
+            value={answerProgress.progress}
+            label={`${answerProgress.correctItems}/${totalRounds}`}
+          />
+          <AccuracyChip accuracy={answerProgress.accuracy} />
+          <PracticeModeBadge />
         </div>
       </div>
 
-      {/* Sub-level Steps */}
-      <div className="relative z-20 flex justify-center flex-wrap gap-2 md:gap-4 mt-2 md:mt-4 px-4">
-        {steps.map((step, idx) => {
-          const isCurrent = idx === currentStepIndex;
-          const isDone = idx < currentStepIndex;
-          const label = STEP_LABELS[step].split(". ")[1];
-
-          return (
-            <div
-              key={step}
-              className={cn(
-                "px-4 py-1.5 md:px-6 md:py-2 rounded-full font-bold text-xs md:text-sm border-b-4 shadow-md whitespace-nowrap transition-all",
-                isCurrent
-                  ? "bg-amber-400 border-amber-500 text-amber-950 scale-105"
-                  : isDone
-                  ? "bg-green-500 border-green-600 text-white"
-                  : "bg-gray-200 border-gray-300 text-gray-600"
-              )}
-            >
-              {label}
-            </div>
-          );
-        })}
+      {/* Sub-level Steps are decorative in Focus View; the HUD stays visible. */}
+      <div data-decorative>
+        <PracticeStepRail
+          className="mt-1 md:mt-2"
+          steps={steps.map((step, idx) => ({
+            label: STEP_LABELS[step].split(". ")[1],
+            state: idx === currentStepIndex ? "current" : idx < currentStepIndex ? "done" : "pending",
+          }))}
+        />
       </div>
     
       {/* Main Game Content */}
       {/* 👇 Removed pt-20 to let it center naturally, and adjusted the gap */}
-      <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-6 mt-4 z-10 gap-2 md:gap-4">
+      <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 md:mt-2 z-10 gap-2 md:gap-3">
         
         {/* NPC Dialogue */}
-        <div className="w-full flex justify-center z-30 scale-105 md:scale-110 origin-top mb-2">
+        <div className="w-full flex justify-center z-30 mb-4 md:mb-6">
           <NPCDialogue
             npc="lolo"
             line={NPC_LINE.fil}
@@ -543,14 +563,19 @@ export const WordPracticePage: React.FC = () => {
         </div>
 
         {/* Options / Choices */}
-        <div className="w-full max-w-2xl px-4 md:px-0 mt-2">
+        <div className="relative w-full max-w-2xl px-4 md:px-0 mt-2">
+          {showGesture && (
+            <GestureDemo label={GESTURE_LABEL} onComplete={finishGesture} />
+          )}
           <div className="grid grid-cols-4 gap-3 md:gap-6 w-full">
             {options.map((opt) => {
               const isSelected = selectedId === opt.id;
               const isActuallyCorrect = correctId === opt.id;
-              
+              const isFaded = fadedId === opt.id;
+
               const showGreen = isSelected && isActuallyCorrect;
-              const showHintGreen = attempts >= HINT_AFTER_ATTEMPTS && isActuallyCorrect;
+              // Stage 3 reveals the correct answer for comparison.
+              const showHintGreen = stage >= 3 && isActuallyCorrect;
               const isWrong = isSelected && !isActuallyCorrect;
 
               let bgImg = "/images/Y_button.png";
@@ -560,9 +585,18 @@ export const WordPracticePage: React.FC = () => {
               return (
                 <button
                   key={opt.id}
+                  aria-label={isFaded ? `${opt.label} (tinanggal)` : opt.label}
                   onClick={() => void handleSelect(opt.id)}
-                  disabled={isSubmitting || (!!selectedId && !isWrong)}
-                  className="relative aspect-square flex items-center justify-center bg-contain bg-center bg-no-repeat transition-transform hover:scale-105 active:scale-95 disabled:hover:scale-100 outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-[20%] overflow-hidden drop-shadow-md"
+                  disabled={
+                    showGesture ||
+                    isSubmitting ||
+                    isFaded ||
+                    (!!selectedId && !isWrong)
+                  }
+                  className={cn(
+                    "relative aspect-square flex items-center justify-center bg-contain bg-center bg-no-repeat transition-transform hover:scale-105 active:scale-95 disabled:hover:scale-100 outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-[20%] overflow-hidden drop-shadow-md",
+                    isFaded && "opacity-25 grayscale"
+                  )}
                   style={{ backgroundImage: `url(${bgImg})` }}
                 >
                   <span
@@ -580,23 +614,19 @@ export const WordPracticePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feedback Area */}
-        <div className="h-10 w-full flex items-center justify-center mt-1">
-          {feedback && (
-            <div
-              className={cn(
-                "px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce",
-                feedback === "correct" ? "bg-green-500" : "bg-red-500"
-              )}
-            >
-              {feedback === "correct" ? "Tama! Magaling!" : "Almost ! Try again."}
+        {/* Feedback Area: progressive scaffolding instead of a generic retry */}
+        <div className="w-full flex items-center justify-center mt-1">
+          {feedback === "correct" && (
+            <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
+              Tama! Magaling!
             </div>
           )}
-          {attempts >= HINT_AFTER_ATTEMPTS && !selectedId && (
-            <div className="px-6 py-2 rounded-full font-bold bg-green-500 text-white shadow-lg">
-              Hint: It's color Green!
-            </div>
-          )}
+          <ScaffoldMessage
+            stage={stage}
+            target={currentWord.word.toUpperCase()}
+            onReplay={playTarget}
+            onConfirm={handleGuidedConfirm}
+          />
         </div>
       </div>
     </div>

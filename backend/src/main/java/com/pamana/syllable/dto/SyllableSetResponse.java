@@ -1,12 +1,12 @@
 package com.pamana.syllable.dto;
 
-import com.pamana.syllable.dto.SyllableSetResponse;
-
+import com.pamana.common.DifficultyTier;
 import java.util.List;
 
 public class SyllableSetResponse {
     private int setId;
     private String subLevel;
+    private DifficultyTier difficultyTier;
     private String consonant;
     private String vowel;
     private String targetSyllable;
@@ -37,6 +37,9 @@ public class SyllableSetResponse {
 
     public String getSubLevel() { return subLevel; }
     public void setSubLevel(String subLevel) { this.subLevel = subLevel; }
+
+    public DifficultyTier getDifficultyTier() { return difficultyTier; }
+    public void setDifficultyTier(DifficultyTier difficultyTier) { this.difficultyTier = difficultyTier; }
 
     public String getConsonant() { return consonant; }
     public void setConsonant(String consonant) { this.consonant = consonant; }

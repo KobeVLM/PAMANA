@@ -1,5 +1,8 @@
 package com.pamana.config;
 
+import com.pamana.common.DifficultyTier;
+import com.pamana.syllable.SyllableItem;
+import com.pamana.syllable.SyllableItemRepository;
 import com.pamana.vocabulary.VocabularyItemRepository;
 import com.pamana.vocabulary.VocabularyItem;
 import com.pamana.vocabulary.WordMasteryRepository;
@@ -17,10 +20,15 @@ public class DbSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DbSeeder.class);
     private final VocabularyItemRepository vocabularyItemRepository;
+    private final SyllableItemRepository syllableItemRepository;
     private final WordMasteryRepository wordMasteryRepository;
 
-    public DbSeeder(VocabularyItemRepository vocabularyItemRepository, WordMasteryRepository wordMasteryRepository) {
+    public DbSeeder(
+            VocabularyItemRepository vocabularyItemRepository,
+            SyllableItemRepository syllableItemRepository,
+            WordMasteryRepository wordMasteryRepository) {
         this.vocabularyItemRepository = vocabularyItemRepository;
+        this.syllableItemRepository = syllableItemRepository;
         this.wordMasteryRepository = wordMasteryRepository;
     }
 
@@ -90,7 +98,166 @@ public class DbSeeder implements CommandLineRunner {
             vocabularyItemRepository.saveAll(items);
             log.info("Successfully seeded {} vocabulary items.", items.size());
         } else {
-            log.info("Vocabulary items count: {}.", vocabularyItemRepository.count());
+            log.info("Vocabulary items already seeded (Count: {}). Checking content bank backfill...", vocabularyItemRepository.count());
+        }
+
+        // Backfill dialogueTemplate and challengeDistractors for any vocabulary items missing them
+        List<VocabularyItem> allVocab = vocabularyItemRepository.findAll();
+        boolean vocabBackfilled = false;
+        for (VocabularyItem v : allVocab) {
+            if (v.getDialogueTemplate() == null || v.getChallengeDistractors() == null) {
+                applyContentBankMetadata(v);
+                vocabBackfilled = true;
+            }
+        }
+        if (vocabBackfilled) {
+            vocabularyItemRepository.saveAll(allVocab);
+            log.info("Backfilled dialogue templates and challenge distractors for vocabulary items.");
+        }
+
+        if (syllableItemRepository.count() == 0) {
+            log.info("No syllable items detected in database. Seeding 20 Module 1 syllable sets...");
+            List<SyllableItem> syllableItems = Arrays.asList(
+                // pagsama (sets 1-5)
+                new SyllableItem("pagsama", 1, "B", "A", "BA", null, "/audio/syllables/ba.mp3", "/audio/phonemes/b.mp3", "/audio/phonemes/a.mp3", DifficultyTier.STANDARD, "KO,MI,TU", "BE,BI,BO", "PA,DA,NGA"),
+                new SyllableItem("pagsama", 2, "K", "E", "KE", null, "/audio/syllables/ke.mp3", "/audio/phonemes/k.mp3", "/audio/phonemes/e.mp3", DifficultyTier.STANDARD, "BA,MI,DO", "KA,KI,KO", "GE,TE,PE"),
+                new SyllableItem("pagsama", 3, "M", "I", "MI", null, "/audio/syllables/mi.mp3", "/audio/phonemes/m.mp3", "/audio/phonemes/i.mp3", DifficultyTier.STANDARD, "BA,KE,DO", "MA,ME,MO", "NI,NGI,LI"),
+                new SyllableItem("pagsama", 4, "D", "O", "DO", null, "/audio/syllables/do.mp3", "/audio/phonemes/d.mp3", "/audio/phonemes/o.mp3", DifficultyTier.STANDARD, "BA,KE,MI", "DA,DE,DI", "TO,BO,RO"),
+                new SyllableItem("pagsama", 5, "T", "U", "TU", null, "/audio/syllables/tu.mp3", "/audio/phonemes/t.mp3", "/audio/phonemes/u.mp3", DifficultyTier.STANDARD, "BA,KE,MI", "TA,TE,TI", "DU,PU,KU"),
+
+                // pakinggan (sets 1-5)
+                new SyllableItem("pakinggan", 1, "B", "A", "BA", null, "/audio/syllables/ba.mp3", "/audio/phonemes/b.mp3", "/audio/phonemes/a.mp3", DifficultyTier.STANDARD, "KE,MI,DO", "KA,MA,TA", "PA,DA,GA"),
+                new SyllableItem("pakinggan", 2, "D", "E", "DE", null, "/audio/syllables/de.mp3", "/audio/phonemes/d.mp3", "/audio/phonemes/e.mp3", DifficultyTier.STANDARD, "BA,GI,LO", "BE,KE,ME", "TE,RE,PE"),
+                new SyllableItem("pakinggan", 3, "G", "I", "GI", null, "/audio/syllables/gi.mp3", "/audio/phonemes/g.mp3", "/audio/phonemes/i.mp3", DifficultyTier.STANDARD, "BA,DE,LO", "BI,KI,MI", "KI,NGI,DI"),
+                new SyllableItem("pakinggan", 4, "L", "O", "LO", null, "/audio/syllables/lo.mp3", "/audio/phonemes/l.mp3", "/audio/phonemes/o.mp3", DifficultyTier.STANDARD, "BA,DE,GI", "BO,KO,MO", "RO,NO,DO"),
+                new SyllableItem("pakinggan", 5, "S", "U", "SU", null, "/audio/syllables/su.mp3", "/audio/phonemes/s.mp3", "/audio/phonemes/u.mp3", DifficultyTier.STANDARD, "BA,DE,GI", "BU,KU,MU", "TU,HU,PU"),
+
+                // kilalanin (sets 1-5)
+                new SyllableItem("kilalanin", 1, "M", "A", "MA", "mata", "/audio/words/mata.mp3", null, null, DifficultyTier.STANDARD, "KE,DI,LO", "BA,KA,TA", "NA,NGA,PA"),
+                new SyllableItem("kilalanin", 2, "B", "A", "BA", "bahay", "/audio/words/bahay.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,LO", "KA,MA,TA", "PA,DA,GA"),
+                new SyllableItem("kilalanin", 3, "T", "A", "TA", "tatay", "/audio/words/tatay.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,LO", "BA,KA,MA", "DA,PA,NA"),
+                new SyllableItem("kilalanin", 4, "N", "A", "NA", "nanay", "/audio/words/nanay.mp3", null, null, DifficultyTier.STANDARD, "KE,DI,LO", "BA,KA,TA", "MA,NGA,LA"),
+                new SyllableItem("kilalanin", 5, "B", "I", "BI", "bibig", "/audio/words/bibig.mp3", null, null, DifficultyTier.STANDARD, "KA,DE,LO", "KI,MI,TI", "PI,DI,GI"),
+
+                // rhyming (sets 1-5)
+                new SyllableItem("rhyming", 1, "T", "A", "TA", "mata", "/audio/words/mata.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,LO", "BA,KA,MA", "DA,PA,NA"),
+                new SyllableItem("rhyming", 2, "L", "A", "LA", "lola", "/audio/words/lola.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,DO", "BA,KA,TA", "RA,NA,NGA"),
+                new SyllableItem("rhyming", 3, "L", "O", "LO", "lolo", "/audio/words/lolo.mp3", null, null, DifficultyTier.STANDARD, "BA,KE,MI", "BO,KO,MO", "RO,NO,DO"),
+                new SyllableItem("rhyming", 4, "NG", "A", "NGA", "tenga", "/audio/words/tenga.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,LO", "BA,KA,TA", "NA,MA,GA"),
+                new SyllableItem("rhyming", 5, "Y", "A", "YA", "kuya", "/audio/words/kuya.mp3", null, null, DifficultyTier.STANDARD, "KE,MI,LO", "BA,KA,TA", "WA,HA,LA")
+            );
+            syllableItemRepository.saveAll(syllableItems);
+            log.info("Successfully seeded {} syllable items.", syllableItems.size());
+        }
+    }
+
+    private void applyContentBankMetadata(VocabularyItem item) {
+        String word = item.getWord().toLowerCase();
+        switch (word) {
+            case "mata" -> {
+                item.setDialogueTemplate("Ginagamit natin ang ating ____ upang makakita.");
+                item.setChallengeDistractors("ilong,bibig,noo");
+            }
+            case "kamay" -> {
+                item.setDialogueTemplate("Maghugas ng ____ bago kumain.");
+                item.setChallengeDistractors("paa,ulo,likod");
+            }
+            case "ilong" -> {
+                item.setDialogueTemplate("Naaamoy ko ang bulaklak gamit ang aking ____.");
+                item.setChallengeDistractors("mata,bibig,noo");
+            }
+            case "bibig" -> {
+                item.setDialogueTemplate("Binubuksan natin ang ____ kapag kumakain o nagsasalita.");
+                item.setChallengeDistractors("ilong,mata,tenga");
+            }
+            case "tenga" -> {
+                item.setDialogueTemplate("Nakikinig ako sa musika gamit ang aking ____.");
+                item.setChallengeDistractors("mata,ilong,noo");
+            }
+            case "ulo" -> {
+                item.setDialogueTemplate("May suot na sombrero sa kanyang ____ si kuya.");
+                item.setChallengeDistractors("noo,kamay,paa");
+            }
+            case "paa" -> {
+                item.setDialogueTemplate("Sinuot niya ang sapatos sa kanyang ____.");
+                item.setChallengeDistractors("kamay,tiyan,likod");
+            }
+            case "likod" -> {
+                item.setDialogueTemplate("Bitbit niya ang bag sa kanyang ____.");
+                item.setChallengeDistractors("tiyan,ulo,paa");
+            }
+            case "tiyan" -> {
+                item.setDialogueTemplate("Busog na ang aking ____ dahil sa masarap na pagkain.");
+                item.setChallengeDistractors("likod,paa,kamay");
+            }
+            case "noo" -> {
+                item.setDialogueTemplate("Hinalikan ni Nanay ang aking ____.");
+                item.setChallengeDistractors("ulo,mata,ilong");
+            }
+            case "nanay" -> {
+                item.setDialogueTemplate("Si ____ ay nagluluto ng masarap na almusal.");
+                item.setChallengeDistractors("tatay,lola,ate");
+            }
+            case "tatay" -> {
+                item.setDialogueTemplate("Kasama ni ____ si Kuya sa pag-aayos ng bahay.");
+                item.setChallengeDistractors("nanay,lolo,kuya");
+            }
+            case "lola" -> {
+                item.setDialogueTemplate("Nagkukuwento si ____ ng magagandang alamat.");
+                item.setChallengeDistractors("lolo,nanay,ate");
+            }
+            case "lolo" -> {
+                item.setDialogueTemplate("Mahilig magtanim ng halaman si ____ sa hardin.");
+                item.setChallengeDistractors("lola,tatay,kuya");
+            }
+            case "kuya" -> {
+                item.setDialogueTemplate("Tinutulungan ako ni ____ sa aking takdang-aralin.");
+                item.setChallengeDistractors("ate,tatay,kapatid");
+            }
+            case "ate" -> {
+                item.setDialogueTemplate("Si ____ ang nagbabasa ng libro para sa amin.");
+                item.setChallengeDistractors("kuya,nanay,kapatid");
+            }
+            case "bahay" -> {
+                item.setDialogueTemplate("Malinis at masaya ang aming ____.");
+                item.setChallengeDistractors("basa,kain,tulog");
+            }
+            case "kain" -> {
+                item.setDialogueTemplate("Oras na para mag-____ ng tanghalian.");
+                item.setChallengeDistractors("luto,tulog,linis");
+            }
+            case "tulog" -> {
+                item.setDialogueTemplate("Gabi na, kailangan nang matulog o mag-____.");
+                item.setChallengeDistractors("ligo,kain,laro");
+            }
+            case "laro" -> {
+                item.setDialogueTemplate("Masaya kami habang nag-____ sa bakuran.");
+                item.setChallengeDistractors("luto,ligo,linis");
+            }
+            case "luto" -> {
+                item.setDialogueTemplate("Tumutulong ako kay Nanay mag-____ sa kusina.");
+                item.setChallengeDistractors("laro,linis,ligo");
+            }
+            case "linis" -> {
+                item.setDialogueTemplate("Araw-araw kaming nag-____ ng aming silid.");
+                item.setChallengeDistractors("luto,ligo,basa");
+            }
+            case "basa" -> {
+                item.setDialogueTemplate("Mahilig akong mag-____ ng mga kuwento.");
+                item.setChallengeDistractors("bahay,laro,linis");
+            }
+            case "ligo" -> {
+                item.setDialogueTemplate("Nag-____ ako tuwing umaga bago pumasok.");
+                item.setChallengeDistractors("luto,laro,linis");
+            }
+            case "kapatid" -> {
+                item.setDialogueTemplate("Mahal ko ang aking bunsong ____.");
+                item.setChallengeDistractors("kuya,ate,nanay");
+            }
+            default -> {
+                item.setDialogueTemplate("Ito ay ____.");
+                item.setChallengeDistractors("");
+            }
         }
     }
 }
