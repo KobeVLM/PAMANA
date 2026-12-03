@@ -20,6 +20,8 @@ import { FeedbackBanner } from '@/components/feedback/FeedbackBanner'
 import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import type { DifficultyTier } from '@/types'
 import { BilingualText } from '@/components/common/BilingualText'
 import { useAudioElement, useSfx } from '@/hooks/useGameAudio'
 import { useScrollToTop } from '@/hooks/useScrollToTop'
@@ -38,6 +40,13 @@ interface SyllableSet {
   audioUrl: string
   consonantAudioUrl?: string
   vowelAudioUrl?: string
+  difficultyTier?: DifficultyTier
+}
+
+const TIER_LABELS: Record<DifficultyTier, string> = {
+  FOUNDATIONAL: 'Foundational',
+  STANDARD: 'Standard',
+  CHALLENGE: 'Challenge',
 }
 
 interface SyllableStatus {
@@ -413,6 +422,13 @@ export const SyllableModulePage: React.FC = () => {
         }
         progressValue={status ? Math.round(status.moduleAccuracy) : undefined}
       />
+      {currentSet?.difficultyTier && (
+        <div className="mb-3 flex justify-end">
+          <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+            {TIER_LABELS[currentSet.difficultyTier]}
+          </Badge>
+        </div>
+      )}
 
       {isLoading ? (
         <LoadingState message="Naglo-load ng aralin..." />

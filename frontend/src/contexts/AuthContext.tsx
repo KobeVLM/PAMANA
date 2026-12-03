@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import api from '@/lib/api'
-import type { User, AuthContextType } from '@/types'
+import type { User, AuthContextType, DifficultyPreference } from '@/types'
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
@@ -54,8 +54,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null)
   }, [])
 
+  const updatePreferredDifficulty = useCallback(async (preferredDifficulty: DifficultyPreference) => {
+    const response = await api.put<User>('/preferences/difficulty', { preferredDifficulty })
+    sessionStorage.setItem('pamana_user', JSON.stringify(response.data))
+    setUser(response.data)
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updatePreferredDifficulty }}>
       {children}
     </AuthContext.Provider>
   )

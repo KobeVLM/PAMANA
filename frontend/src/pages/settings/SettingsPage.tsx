@@ -5,9 +5,17 @@ import { useLanguage } from '@/contexts/LanguageContext'
 import { Settings, User, Bell, Paintbrush, Check, Music, Copy, Languages } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
+import type { DifficultyPreference } from '@/types'
+
+const DIFFICULTY_OPTIONS: { value: DifficultyPreference; label: string }[] = [
+  { value: 'AUTO', label: 'Auto (Adaptive)' },
+  { value: 'FOUNDATIONAL', label: 'Madali (Foundational)' },
+  { value: 'STANDARD', label: 'Katamtaman (Standard)' },
+  { value: 'CHALLENGE', label: 'Mahirap (Challenge)' },
+]
 
 export const SettingsPage: React.FC = () => {
-  const { user } = useAuth()
+  const { user, updatePreferredDifficulty } = useAuth()
   const { showEnglish, setShowEnglish } = useLanguage()
   const [character, setCharacter] = useState<'Lalaki' | 'Babae'>('Lalaki')
   const [musicEnabled, setMusicEnabled] = useState(true)
@@ -194,6 +202,34 @@ export const SettingsPage: React.FC = () => {
                       />
                     </div>
                   </div>
+
+                  {user?.role === 'LEARNER' && (
+                    <div className="space-y-2 pt-4 border-t border-white/10">
+                      <span className="block text-sm text-green-300 font-medium">Difficulty / Antas ng Hirap</span>
+                      <div role="group" aria-label="Difficulty" className="grid grid-cols-2 gap-3 mt-2">
+                        {DIFFICULTY_OPTIONS.map((option) => {
+                          const isSelected = (user.preferredDifficulty ?? 'AUTO') === option.value
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => updatePreferredDifficulty(option.value)}
+                              className={cn(
+                                "flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 text-sm transition-all duration-300 cursor-pointer",
+                                isSelected
+                                  ? "border-pamana-green bg-pamana-green/20 text-white"
+                                  : "border-white/10 bg-white/5 text-green-200 hover:bg-white/10 hover:border-white/30"
+                              )}
+                            >
+                              <span>{option.label}</span>
+                              {isSelected && <Check className="w-4 h-4 text-pamana-green shrink-0" />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <p className="text-green-200/50 text-sm mt-6 italic">

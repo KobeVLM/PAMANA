@@ -22,13 +22,20 @@ import { FeedbackBanner } from '@/components/feedback/FeedbackBanner'
 import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { BilingualText } from '@/components/common/BilingualText'
 import { useAudioElement, useSfx } from '@/hooks/useGameAudio'
 import { useScrollToTop } from '@/hooks/useScrollToTop'
 import { STRINGS, bi, type Bi } from '@/lib/i18n'
 import api from '@/lib/api'
-import type { ModuleProgress } from '@/types'
+import type { ModuleProgress, DifficultyTier } from '@/types'
 import { ArrowRight } from 'lucide-react'
+
+const TIER_LABELS: Record<DifficultyTier, string> = {
+  FOUNDATIONAL: 'Foundational',
+  STANDARD: 'Standard',
+  CHALLENGE: 'Challenge',
+}
 
 type SpiralStep = 'pakinggan' | 'kilalanin' | 'basahin' | 'gamitin'
 
@@ -125,6 +132,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
   const [attempts, setAttempts] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
   const [moduleAccuracy, setModuleAccuracy] = useState<number | null>(null)
+  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier | null>(null)
   const [nextWordError, setNextWordError] = useState<unknown>(null)
   const [optionsLoading, setOptionsLoading] = useState(false)
   const [optionsError, setOptionsError] = useState<unknown>(null)
@@ -216,6 +224,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
         if (step === 'gamitin') {
           const res = await api.get(`/vocabulary/gamitin/${word.wordId}`)
           if (optionsRequestRef.current !== requestId) return
+          setDifficultyTier(res.data.difficultyTier ?? null)
           setGamitinSentence(res.data.sentenceTemplate)
           const mappedOptions = res.data.options.map(
             (opt: string, i: number) => ({
@@ -229,6 +238,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             `/vocabulary/match/${word.wordId}?step=${step}`
           )
           if (optionsRequestRef.current !== requestId) return
+          setDifficultyTier(res.data.difficultyTier ?? null)
           const mappedOptions = res.data.options.map(
             (o: { wordId: string; word: string; imageUrl: string }) => ({
               id: o.wordId,
@@ -505,6 +515,13 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             }
             progressValue={moduleAccuracy ?? undefined}
           />
+          {difficultyTier && currentStep !== 'pakinggan' && (
+            <div className="mb-3 flex justify-end">
+              <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+                {TIER_LABELS[difficultyTier]}
+              </Badge>
+            </div>
+          )}
 
           {isLoading ? (
             <LoadingState message="Naglo-load ng salita..." />
