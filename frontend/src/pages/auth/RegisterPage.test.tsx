@@ -90,8 +90,7 @@ describe('RegisterPage', () => {
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<RegisterPage />} />
-          {/* Route updated to /home */}
-          <Route path="/home" element={<div>Home Page Target</div>} />
+          <Route path="/login" element={<div>Login Page Target</div>} />
         </Routes>
       </MemoryRouter>
     )
@@ -126,8 +125,7 @@ describe('RegisterPage', () => {
       )
     })
 
-    // Expecting Home Page Target instead of Login Page Target
-    expect(await screen.findByText('Home Page Target')).toBeInTheDocument()
+    expect(await screen.findByText('Login Page Target')).toBeInTheDocument()
   })
 
   it('handles 409 Conflict error by closing modal and showing duplicate username message', async () => {
