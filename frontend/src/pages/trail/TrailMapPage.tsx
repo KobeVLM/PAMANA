@@ -120,7 +120,7 @@ export const TrailMapPage: React.FC = () => {
     sortedProgress.filter((p) => p.isUnlocked).pop()?.moduleNumber ||
     1;
 
-  const character = localStorage.getItem("pamana_character") || "Lalaki";
+  const character = user?.gender || "Lalaki";
 
   const handleModuleClick = async (node: TrailNode) => {
     const progress = getProgress(node.moduleNumber);

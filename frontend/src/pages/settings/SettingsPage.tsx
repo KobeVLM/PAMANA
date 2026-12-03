@@ -38,12 +38,7 @@ export const SettingsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const savedChar = localStorage.getItem("pamana_character");
-    if (savedChar === "Lalaki" || savedChar === "Babae") {
-      setCharacter(savedChar as "Lalaki" | "Babae");
-    } else if (user?.gender) {
-      setCharacter(user.gender);
-    }
+    setCharacter(user?.gender ?? "Lalaki");
 
     const savedBgm = localStorage.getItem("pamana_bgm");
     if (savedBgm === "false") {
@@ -58,7 +53,6 @@ export const SettingsPage: React.FC = () => {
 
   const handleCharacterChange = (char: "Lalaki" | "Babae") => {
     setCharacter(char);
-    localStorage.setItem("pamana_character", char);
     window.dispatchEvent(new Event("pamana_settings_changed"));
     if (user?.name) {
       updateProfile(user.name, char).catch(console.error);

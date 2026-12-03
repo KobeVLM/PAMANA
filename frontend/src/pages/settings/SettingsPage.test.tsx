@@ -87,14 +87,12 @@ describe('SettingsPage', () => {
     const girlButton = screen.getByRole('button', { name: /Liway \(Girl\)/i })
     fireEvent.click(girlButton)
 
-    expect(localStorage.getItem('pamana_character')).toBe('Babae')
     expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'pamana_settings_changed' }))
     expect(mockUpdateProfile).toHaveBeenCalledWith('Juan Dela Cruz', 'Babae')
 
     const boyButton = screen.getByRole('button', { name: /Lino \(Boy\)/i })
     fireEvent.click(boyButton)
 
-    expect(localStorage.getItem('pamana_character')).toBe('Lalaki')
     expect(mockUpdateProfile).toHaveBeenCalledWith('Juan Dela Cruz', 'Lalaki')
   })
 

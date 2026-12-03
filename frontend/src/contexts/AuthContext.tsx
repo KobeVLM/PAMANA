@@ -18,9 +18,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const parsed: User = JSON.parse(storedUser)
         setToken(storedToken)
         setUser(parsed)
-        if (parsed.gender) {
-          localStorage.setItem('pamana_character', parsed.gender)
-        }
       } else if (storedUser === 'undefined' || storedUser === '{}') {
         sessionStorage.removeItem('pamana_token')
         sessionStorage.removeItem('pamana_user')
@@ -38,10 +35,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { token: jwt, user: userData } = response.data
     sessionStorage.setItem('pamana_token', jwt)
     sessionStorage.setItem('pamana_user', JSON.stringify(userData))
-    if (userData.gender) {
-      localStorage.setItem('pamana_character', userData.gender)
-      window.dispatchEvent(new Event('pamana_settings_changed'))
-    }
+    window.dispatchEvent(new Event('pamana_settings_changed'))
     setToken(jwt)
     setUser(userData)
   }, [])
@@ -78,7 +72,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updatedUser: User = response.data
     sessionStorage.setItem('pamana_user', JSON.stringify(updatedUser))
     if (gender) {
-      localStorage.setItem('pamana_character', gender)
       window.dispatchEvent(new Event('pamana_settings_changed'))
     }
     setUser(updatedUser)
