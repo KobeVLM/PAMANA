@@ -161,6 +161,5 @@ describe('RegisterPage', () => {
       ).toBeInTheDocument()
     })
     expect(screen.queryByText('Create Your Adventurer!')).not.toBeInTheDocument()
-    // We REMOVED the 'Home Page Target' expectation here because a 409 means it stays on the Register Page
   })
 })
