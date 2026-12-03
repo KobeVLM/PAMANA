@@ -14,7 +14,7 @@ describe("ScaffoldMessage", () => {
     render(<ScaffoldMessage stage={1} onReplay={onReplay} />)
 
     expect(screen.getByText(/Halos nakuha mo na/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: /Pindutin para marinig ulit/i }))
+    fireEvent.click(screen.getByRole("button", { name: /Listen Again/i }))
     expect(onReplay).toHaveBeenCalledTimes(1)
   })
 

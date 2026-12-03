@@ -539,7 +539,9 @@ export const SyllableModulePage: React.FC = () => {
           />
           <AccuracyChip accuracy={status?.moduleAccuracy ?? null} />
           {currentSet.difficultyTier && (
-            <Badge variant="outline" className="border-white/20 bg-white/10 text-green-200 text-xs">
+            <Badge 
+            variant="outline" className="fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#a4cba9] bg-[#2d5e3e]/95 px-4 py-1.5 shadow-[0_4px_0_#1e422b] backdrop-blur-md md:px-6 md:py-2 text-white font-heading text-sm font-black uppercase tracking-wider drop-shadow-md md:text-base hover:bg-[#2d5e3e]/95"
+            >
               {TIER_LABELS[currentSet.difficultyTier]}
             </Badge>
           )}
@@ -714,25 +716,29 @@ export const SyllableModulePage: React.FC = () => {
         </div>
 
         {/* Feedback Area: stage-based guidance instead of a generic retry */}
-        <div className="w-full flex items-center justify-center mt-2">
+        <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
           {feedback === 'correct' && (
             <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
               {STRINGS.correct.fil}
             </div>
           )}
-          <ScaffoldMessage
-            stage={stage}
-            target={currentSet.targetSyllable.toUpperCase()}
-            parts={
-              currentSet.subLevel === 'pagsama'
-                ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
-                    Boolean
-                  )
-                : []
-            }
-            onReplay={replayVoice}
-            onConfirm={handleGuidedConfirm}
-          />
+          
+          {feedback !== 'correct' && (
+            <ScaffoldMessage
+              stage={stage}
+              target={currentSet.targetSyllable.toUpperCase()}
+              parts={
+                currentSet.subLevel === 'pagsama'
+                  ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
+                      Boolean
+                    )
+                  : []
+              }
+              onReplay={replayVoice}
+              onConfirm={handleGuidedConfirm}
+              className="text-left w-full"
+            />
+          )}
         </div>
       </div>
     </div>

@@ -2,20 +2,13 @@ import { Volume2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface ReplayButtonProps {
-  /** Starts playback synchronously so the tap feels instant. */
   onReplay: () => void
-  /** Highlights the button while its clip is speaking. */
   isSpeaking?: boolean
   label?: string
   labelEn?: string
   className?: string
 }
 
-/**
- * Oversized, high-contrast "Makinig Ulit" control (minimum 56 px) used at the
- * top of every activity. The gentle pulse invites a second tap without
- * hiding the label; reduced-motion users get a still button via CSS.
- */
 export function ReplayButton({
   onReplay,
   isSpeaking = false,
