@@ -56,7 +56,10 @@ const PIN_MESSAGE = bi(
 const toTiles = (words: string[]): WordTile[] =>
   words.map((word, index) => ({ id: `word-${index}-${word}`, word }));
 
-const prepareScrambled = (words: string[], correctOrder: string[]): string[] => {
+const prepareScrambled = (
+  words: string[],
+  correctOrder: string[],
+): string[] => {
   const scrambled = [...words];
   if (scrambled.length <= 1) return scrambled;
 
@@ -77,7 +80,9 @@ export const SentenceModulePage: React.FC = () => {
   const [task, setTask] = useState<SentenceTask | null>(null);
   const [initialScrambled, setInitialScrambled] = useState<WordTile[]>([]);
   const [tiles, setTiles] = useState<WordTile[]>([]);
-  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(null);
+  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,7 +134,10 @@ export const SentenceModulePage: React.FC = () => {
         ) {
           throw new Error("Malformed sentence task response");
         }
-        const prepared = prepareScrambled(data.scrambledWords, data.correctOrder);
+        const prepared = prepareScrambled(
+          data.scrambledWords,
+          data.correctOrder,
+        );
         const initialTiles = toTiles(prepared);
         setTask(data);
         setInitialScrambled(initialTiles);
@@ -407,7 +415,7 @@ export const SentenceModulePage: React.FC = () => {
     );
   }
 
-    // ── Reunion ending screen (PART 2 Video) ─────────────────────────────────
+  // ── Reunion ending screen (PART 2 Video) ─────────────────────────────────
   if (showReunionEnding) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
@@ -429,13 +437,19 @@ export const SentenceModulePage: React.FC = () => {
           />
 
           {/* Fallback Content (Hidden by default, shows if video 404s) */}
-          <div 
-            id="video-fallback" 
+          <div
+            id="video-fallback"
             className="hidden flex-col items-center justify-center p-8 text-center bg-white w-full h-full absolute inset-0 z-10"
           >
-            <div className="mb-4 text-6xl" aria-hidden="true">🎊</div>
-            <h2 className="mb-3 font-heading text-3xl font-bold text-[#2b5c3b]">Tagpuan!</h2>
-            <div className="mb-4 text-5xl" aria-hidden="true">👨‍👩‍👧</div>
+            <div className="mb-4 text-6xl" aria-hidden="true">
+              🎊
+            </div>
+            <h2 className="mb-3 font-heading text-3xl font-bold text-[#2b5c3b]">
+              Tagpuan!
+            </h2>
+            <div className="mb-4 text-5xl" aria-hidden="true">
+              👨‍👩‍👧
+            </div>
             <p className="text-[#3f7d52] mb-6 text-sm">
               Nagawa mo! Nakausap mo na ang iyong mga magulang sa Filipino.
               Ipinagmamalaki ka ng iyong pamilya!
@@ -526,11 +540,11 @@ export const SentenceModulePage: React.FC = () => {
             value={answerProgress.progress}
             label={`${answerProgress.correctItems}/${TOTAL_TASKS_PER_TIER}`}
           />
-          <AccuracyChip accuracy={moduleAccuracy} />
+          <AccuracyChip accuracy={answerProgress.accuracy ?? moduleAccuracy} />
           {task.difficultyTier && (
             <Badge
               variant="outline"
-              className="fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#a4cba9] bg-[#2d5e3e]/95 px-4 py-1.5 shadow-[0_4px_0_#1e422b] backdrop-blur-md md:px-6 md:py-2 text-white font-heading text-sm font-black uppercase tracking-wider drop-shadow-md md:text-base hover:bg-[#2d5e3e]/95"
+              className="fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#93C5FD] bg-[#2563EB]/95 px-4 py-1.5 shadow-[0_4px_0_#1E3A8A] backdrop-blur-md md:px-6 md:py-2 text-white font-heading text-sm font-black uppercase tracking-wider drop-shadow-md md:text-base hover:bg-[#2563EB]/95"
             >
               {TIER_LABELS[task.difficultyTier]}
             </Badge>
