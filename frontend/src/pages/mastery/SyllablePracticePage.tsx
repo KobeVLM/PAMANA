@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { useAudio } from '@/contexts/AudioContext'
-import { PracticeCompletion } from '@/components/practice/PracticeCompletion'
 import {
   AccuracyChip,
   PracticeModeBadge,
@@ -82,6 +81,19 @@ const GESTURE_LABEL = bi(
   'Pindutin ang tamang pantig',
   'Tap the matching syllable'
 )
+
+const CONFETTI_PIECES = [
+  { left: '6%', delay: '0ms', duration: '4.2s', color: '#FACC15', shape: 'ribbon' },
+  { left: '14%', delay: '600ms', duration: '4.8s', color: '#8CC63F', shape: 'circle' },
+  { left: '23%', delay: '1200ms', duration: '4.0s', color: '#F97316', shape: 'ribbon' },
+  { left: '32%', delay: '300ms', duration: '5.1s', color: '#38BDF8', shape: 'circle' },
+  { left: '43%', delay: '900ms', duration: '4.5s', color: '#FACC15', shape: 'ribbon' },
+  { left: '55%', delay: '200ms', duration: '4.9s', color: '#A855F7', shape: 'circle' },
+  { left: '66%', delay: '1100ms', duration: '4.3s', color: '#8CC63F', shape: 'ribbon' },
+  { left: '76%', delay: '450ms', duration: '4.7s', color: '#F97316', shape: 'circle' },
+  { left: '85%', delay: '800ms', duration: '4.1s', color: '#38BDF8', shape: 'ribbon' },
+  { left: '93%', delay: '150ms', duration: '5.0s', color: '#FACC15', shape: 'circle' },
+] as const
 
 export const SyllablePracticePage: React.FC = () => {
   const { user } = useAuth()
@@ -319,6 +331,10 @@ export const SyllablePracticePage: React.FC = () => {
   const handleResetPractice = useCallback(() => {
     setCurrentSubLevelIndex(0)
     setSetId(1)
+    setSelectedId(null)
+    setCorrectId(null)
+    setAttempts(0)
+    setFeedback(null)
     resetAnswerProgress()
     setPracticeComplete(false)
     if (bgmRef.current) {
@@ -346,33 +362,180 @@ export const SyllablePracticePage: React.FC = () => {
   }
 
   if (practiceComplete) {
-    const accuracy = answerProgress.accuracy ?? 0
+    const accuracy = Math.round(answerProgress.accuracy ?? 0)
 
     return (
-      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
-        <PracticeCompletion
-          title="Natapos mo ang Practice Mode!"
-          message="Matagumpay mong nasubukan ang lahat ng 4 na sub-level sa pagtutugma ng pantig."
-          messageEn="You successfully completed all 4 sub-levels of syllable matching."
-          score={accuracy}
-          total={100}
-          onRetry={handleResetPractice}
-          retryLabel="Subukan Ulit"
-          retryLabelEn="Try Again"
-          retrying={false}
-          onExit={() => navigate('/home')}
-          exitLabel="Bumalik sa Home"
-          illustration={
-            <img
-              src="/images/Lolo-C.png"
-              alt="Lolo"
-              width={256}
-              height={256}
-              decoding="async"
-              className="mx-auto h-52 w-52 object-contain drop-shadow-2xl sm:h-64 sm:w-64"
+      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#BAE6FD] via-[#E0F2FE] to-[#D9F99D] p-4 sm:p-6">
+        {/* Celebration Confetti Shower & Sparkles */}
+        <div
+          data-decorative
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+        >
+          {CONFETTI_PIECES.map((piece, idx) => (
+            <span
+              key={idx}
+              className={cn(
+                'celebration-confetti absolute -top-6 opacity-90',
+                piece.shape === 'circle'
+                  ? 'h-3 w-3 rounded-full'
+                  : 'h-4 w-2 rounded-[2px]'
+              )}
+              style={{
+                left: piece.left,
+                backgroundColor: piece.color,
+                animationDuration: piece.duration,
+                animationDelay: piece.delay,
+              }}
             />
+          ))}
+
+          <span className="celebration-pop absolute left-[12%] bottom-[16%] text-3xl text-[#FACC15] drop-shadow-[0_2px_0_#CA8A04]">
+            ✦
+          </span>
+          <span className="celebration-pop absolute right-[14%] top-[16%] text-3xl text-[#FACC15] drop-shadow-[0_2px_0_#CA8A04]">
+            ★
+          </span>
+        </div>
+
+        {/* Main Two-Column Celebration Card */}
+        <div className="relative z-10 w-full max-w-5xl rounded-[2.5rem] border-[5px] border-[#56841D] bg-[#FFFDF7] p-6 shadow-[0_10px_0_#243D08,0_22px_40px_rgba(0,0,0,0.3)] sm:p-10">
+          <div className="grid grid-cols-1 items-center gap-8 sm:grid-cols-[1fr_1.2fr] lg:gap-12">
+            {/* ── Left Column: Character & "Magaling, Apo!" Phrase ── */}
+            <div className="flex flex-col items-center justify-center gap-4">
+              <div className="celebration-pop relative rounded-full border-[3px] border-[#56841D] bg-gradient-to-b from-[#FEF9C3] to-[#FDE047] px-7 py-2.5 shadow-[0_4px_0_#243D08]">
+                <span className="text-xl font-black tracking-wide text-[#1B4325] sm:text-2xl">
+                  Magaling, Apo!
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-b-[3px] border-r-[3px] border-[#56841D] bg-[#FDE047]"
+                />
+              </div>
+
+              <div className="relative flex items-center justify-center">
+                <div
+                  data-decorative
+                  aria-hidden="true"
+                  className="celebration-pulse absolute h-56 w-56 rounded-full bg-[#FEF08A]/85 blur-xl sm:h-64 sm:w-64 lg:h-72 lg:w-72"
+                />
+                <img
+                  src="/images/Lolo-C.png"
+                  alt="Lolo"
+                  width={400}
+                  height={400}
+                  decoding="async"
+                  className="relative z-10 h-64 w-64 object-contain drop-shadow-[0_16px_20px_rgba(0,0,0,0.3)] sm:h-72 sm:w-72 lg:h-[22rem] lg:w-[22rem]"
+                />
+              </div>
+            </div>
+
+            {/* ── Right Column: Content & Actions ───────────────── */}
+            <div className="flex flex-col items-center text-center sm:items-start sm:text-left">
+              <h1 className="mt-4 mb-3 text-3xl font-black text-[#1B4325] sm:mt-6 sm:text-4xl">
+                🎉 Practice Mode Completed!
+              </h1>
+
+              <p className="mb-6 max-w-lg text-base font-medium text-[#4E7A16] sm:text-lg">
+                You completed all 4 sub-levels of syllable matching.
+              </p>
+
+              {/* Score Box */}
+              <div className="mb-8 w-full rounded-3xl border-[3px] border-[#8CC63F] bg-gradient-to-b from-[#F9FDE8] to-[#EEF7D4] p-6 text-center shadow-[inset_0_2px_8px_rgba(0,0,0,0.05)]">
+                <h2 className="mb-1 text-sm font-bold tracking-widest text-[#4E7A16] uppercase">
+                  Your Score
+                </h2>
+                <div className="mb-2 text-5xl font-black text-[#EA580C] sm:text-6xl">
+                  {accuracy}{' '}
+                  <span className="text-3xl text-[#EA580C]/60 sm:text-4xl">
+                    / 100
+                  </span>
+                </div>
+                <p className="text-base font-bold text-[#4E7A16]">
+                  {accuracy}% Accuracy
+                </p>
+                <p className="mt-3 text-sm font-bold text-[#56841D]">
+                  🎊 Hurray! You did an amazing job!
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex w-full flex-col gap-4">
+                <button
+                  onClick={handleResetPractice}
+                  className="group relative flex w-full flex-col items-center justify-center rounded-2xl border-[3px] border-[#C2410C] bg-[#F97316] px-6 py-4 text-white shadow-[0_6px_0_#9A3412] transition-all hover:-translate-y-0.5 hover:bg-[#EA580C] hover:shadow-[0_8px_0_#9A3412] active:translate-y-1 active:shadow-none"
+                >
+                  <span className="text-xl font-black uppercase tracking-wide">
+                    Try Again
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => navigate('/home')}
+                  className="group relative flex w-full flex-col items-center justify-center rounded-2xl border-[3px] border-[#56841D] bg-white px-6 py-4 text-[#4E7A16] shadow-[0_6px_0_#56841D] transition-all hover:-translate-y-0.5 hover:bg-[#F4F9E4] hover:shadow-[0_8px_0_#56841D] active:translate-y-1 active:shadow-none"
+                >
+                  <span className="text-xl font-black uppercase tracking-wide">
+                    Back to Home
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <style>{`
+          @keyframes celebrationFall {
+            0% {
+              transform: translate3d(0, -10vh, 0) rotate(0deg) rotateY(0deg);
+              opacity: 0;
+            }
+            15% {
+              opacity: 0.95;
+            }
+            50% {
+              transform: translate3d(-24px, 48vh, 0) rotate(240deg) rotateY(180deg);
+            }
+            85% {
+              opacity: 0.95;
+            }
+            100% {
+              transform: translate3d(24px, 108vh, 0) rotate(520deg) rotateY(360deg);
+              opacity: 0;
+            }
           }
-        />
+          @keyframes celebrationPop {
+            0% {
+              transform: scale(0.85);
+            }
+            50% {
+              transform: scale(1.06);
+            }
+            100% {
+              transform: scale(1);
+            }
+          }
+          @keyframes celebrationPulse {
+            0%, 100% {
+              transform: scale(0.96);
+              opacity: 0.7;
+            }
+            50% {
+              transform: scale(1.06);
+              opacity: 1;
+            }
+          }
+          .celebration-confetti {
+            animation-name: celebrationFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+          }
+          .celebration-pop {
+            animation: celebrationPop 1.4s ease-in-out infinite;
+          }
+          .celebration-pulse {
+            animation: celebrationPulse 2.2s ease-in-out infinite;
+          }
+        `}</style>
       </div>
     )
   }
@@ -597,29 +760,40 @@ export const SyllablePracticePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feedback Area: notification above stage-based guidance on the bottom-left */}
-        <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
+        {/* Feedback Area: large notification pill above stage-based guidance */}
+        <div className="fixed left-4 bottom-10 z-50 flex w-fit max-w-[92vw] flex-col items-start gap-3 md:left-8 md:bottom-16 md:max-w-[600px]">
           {feedback === 'correct' && (
-            <div className="relative z-10 shrink-0 px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
-              {STRINGS.correct.fil}
+            <div className="animate-bounce flex items-center gap-2.5 rounded-full border-[4px] border-[#4E7A16] bg-gradient-to-b from-[#A3DF46] to-[#7CB82F] px-7 py-3 text-lg font-black text-white shadow-[0_5px_0_#243D08,0_8px_16px_rgba(0,0,0,0.4)] [text-shadow:0_2px_0_#204D2B] md:text-xl">
+              <span className="text-xl md:text-2xl" aria-hidden="true">
+                ✓
+              </span>
+              <span>{STRINGS.correct.fil}</span>
             </div>
           )}
 
-          {feedback !== 'correct' && (
-            <ScaffoldMessage
-              stage={stage}
-              target={currentSet.targetSyllable.toUpperCase()}
-              parts={
-                currentSet.subLevel === 'pagsama'
-                  ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
-                      Boolean
-                    )
-                  : []
-              }
-              onReplay={replayVoice}
-              onConfirm={handleGuidedConfirm}
-              className="relative z-0 text-left w-full"
-            />
+          {feedback !== 'correct' && stage > 0 && (
+            <div className="animate-in fade-in slide-in-from-top-2 flex w-full flex-col items-start gap-3 duration-200">
+              <div className="flex items-center gap-2.5 rounded-full border-[4px] border-[#991B1B] bg-gradient-to-b from-[#F87171] to-[#EF4444] px-7 py-3 text-lg font-black text-white shadow-[0_5px_0_#7F1D1D,0_8px_16px_rgba(0,0,0,0.4)] [text-shadow:0_2px_0_#7F1D1D] md:text-xl">
+                <span>Not quite ... try again</span>
+              </div>
+
+              <div className="w-full rounded-3xl border-[4px] border-[#56841D] bg-[#FFFDF7]/95 p-4 shadow-[0_6px_0_#243D08,0_12px_22px_rgba(0,0,0,0.35)] backdrop-blur-xs">
+                <ScaffoldMessage
+                  stage={stage}
+                  target={currentSet.targetSyllable.toUpperCase()}
+                  parts={
+                    currentSet.subLevel === 'pagsama'
+                      ? [currentSet.consonant ?? '', currentSet.vowel ?? ''].filter(
+                          Boolean
+                        )
+                      : []
+                  }
+                  onReplay={replayVoice}
+                  onConfirm={handleGuidedConfirm}
+                  className="w-full text-left"
+                />
+              </div>
+            </div>
           )}
         </div>
       </div>
