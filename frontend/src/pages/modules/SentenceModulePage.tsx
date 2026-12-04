@@ -407,30 +407,54 @@ export const SentenceModulePage: React.FC = () => {
     );
   }
 
-  // ── Reunion ending screen ────────────────────────────────────────────────
+    // ── Reunion ending screen (PART 2 Video) ─────────────────────────────────
   if (showReunionEnding) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-sm text-center shadow-2xl border-b-8 border-gray-200">
-          <div className="mb-4 text-6xl" aria-hidden="true">
-            🎊
+        <div className="relative w-full max-w-4xl bg-black rounded-3xl overflow-hidden shadow-2xl border-b-8 border-gray-200">
+          {/* Video Player */}
+          <video
+            src="/video/PART2.mp4"
+            className="w-full h-auto max-h-[80vh] object-contain"
+            playsInline
+            autoPlay
+            onEnded={() => navigate("/trail")} // Auto-redirect to trail when video finishes
+            onError={(e) => {
+              console.error("PART2 video failed to load", e);
+              // Fallback: if video fails, show the old "Tagpuan!" text so the user isn't stuck
+              e.currentTarget.style.display = "none";
+              const fallback = document.getElementById("video-fallback");
+              if (fallback) fallback.style.display = "flex";
+            }}
+          />
+
+          {/* Fallback Content (Hidden by default, shows if video 404s) */}
+          <div 
+            id="video-fallback" 
+            className="hidden flex-col items-center justify-center p-8 text-center bg-white w-full h-full absolute inset-0 z-10"
+          >
+            <div className="mb-4 text-6xl" aria-hidden="true">🎊</div>
+            <h2 className="mb-3 font-heading text-3xl font-bold text-[#2b5c3b]">Tagpuan!</h2>
+            <div className="mb-4 text-5xl" aria-hidden="true">👨‍👩‍👧</div>
+            <p className="text-[#3f7d52] mb-6 text-sm">
+              Nagawa mo! Nakausap mo na ang iyong mga magulang sa Filipino.
+              Ipinagmamalaki ka ng iyong pamilya!
+            </p>
+            <button
+              onClick={() => navigate("/trail")}
+              className="w-full max-w-xs flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-4 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
+            >
+              <Home className="w-5 h-5" />
+              Bumalik sa Pamana Trail
+            </button>
           </div>
-          <h2 className="mb-3 font-heading text-3xl font-bold text-[#2b5c3b]">
-            Tagpuan!
-          </h2>
-          <div className="mb-4 text-5xl" aria-hidden="true">
-            👨‍👩‍👧
-          </div>
-          <p className="text-[#3f7d52] mb-6 text-sm">
-            Nagawa mo! Nakausap mo na ang iyong mga magulang sa Filipino.
-            Ipinagmamalaki ka ng iyong pamilya!
-          </p>
+
+          {/* Skip Button (in case they want to bypass the video) */}
           <button
             onClick={() => navigate("/trail")}
-            className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-4 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
+            className="absolute bottom-4 right-4 z-20 text-white text-sm md:text-base font-black bg-black/50 hover:bg-black/80 px-4 py-1.5 md:px-5 md:py-2 rounded-full border border-white/20 transition-all shadow-lg backdrop-blur-md"
           >
-            <Home className="w-5 h-5" />
-            Bumalik sa Pamana Trail
+            Skip ✕
           </button>
         </div>
       </div>
