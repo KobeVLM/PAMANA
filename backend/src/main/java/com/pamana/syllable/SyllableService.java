@@ -25,9 +25,11 @@ import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
@@ -37,6 +39,9 @@ import java.util.UUID;
 public class SyllableService extends BaseGameService {
 
     private static final Logger log = LoggerFactory.getLogger(SyllableService.class);
+    private static final List<String> SUB_LEVELS = List.of("pagsama", "pakinggan", "kilalanin", "rhyming");
+    private static final int SETS_PER_SUB_LEVEL = 5;
+
     private final SyllableProgressRepository syllableProgressRepository;
     private final SyllableItemRepository syllableItemRepository;
     private final DifficultyResolver difficultyResolver;
@@ -97,7 +102,7 @@ public class SyllableService extends BaseGameService {
         Integer nextSetId = setId;
         if (isCorrect) {
             nextSetId = setId + 1;
-            if (nextSetId > 5) {
+            if (nextSetId > SETS_PER_SUB_LEVEL) {
                 nextSetId = null; // No more sets for this sublevel!
             }
         }
@@ -106,7 +111,7 @@ public class SyllableService extends BaseGameService {
         double moduleAccuracy = computeModuleAccuracy(userId);
 
         boolean isModule1Completed = false;
-        if (hasAttemptedAllSubLevels(userId) && Math.round(moduleAccuracy) >= 80) {
+        if (hasSolvedAllSets(userId) && Math.round(moduleAccuracy) >= 80) {
             // Evaluates and potentially unlocks Module 2!
             moduleLockService.evaluateAndUnlock(userId, 1, moduleAccuracy);
             isModule1Completed = true;
@@ -125,19 +130,43 @@ public class SyllableService extends BaseGameService {
 
     @Transactional
     public SyllableStatusResponse computeModuleStatus(UUID userId) {
+        Map<String, Set<Integer>> solvedSets = getSolvedSetsBySubLevel(userId);
+        Map<String, Integer> subLevelProgress = computeSubLevelProgress(solvedSets);
+        String currentSubLevel = SUB_LEVELS.get(SUB_LEVELS.size() - 1);
+        int currentSetId = SETS_PER_SUB_LEVEL;
+        boolean foundIncompleteSet = false;
+        for (String subLevel : SUB_LEVELS) {
+            Set<Integer> solvedSetIds = solvedSets.get(subLevel);
+            if (!foundIncompleteSet && solvedSetIds.size() < SETS_PER_SUB_LEVEL) {
+                currentSubLevel = subLevel;
+                for (int setId = 1; setId <= SETS_PER_SUB_LEVEL; setId++) {
+                    if (!solvedSetIds.contains(setId)) {
+                        currentSetId = setId;
+                        break;
+                    }
+                }
+                foundIncompleteSet = true;
+            }
+        }
+
         double pagsamaAcc = getSubLevelAverageAccuracy(userId, "pagsama");
         double pakingganAcc = getSubLevelAverageAccuracy(userId, "pakinggan");
         double kilalaninAcc = getSubLevelAverageAccuracy(userId, "kilalanin");
         double rhymingAcc = getSubLevelAverageAccuracy(userId, "rhyming");
 
-        double overallAcc = computeModuleAccuracy(userId);
-        if (Math.round(overallAcc) >= 80 && hasAttemptedAllSubLevels(userId)) {
+        double overallAcc = averageModuleAccuracy(pagsamaAcc, pakingganAcc, kilalaninAcc, rhymingAcc);
+        boolean allSetsSolved = solvedSets.values().stream()
+                .allMatch(solvedSetIds -> solvedSetIds.size() == SETS_PER_SUB_LEVEL);
+        if (Math.round(overallAcc) >= 80 && allSetsSolved) {
             moduleLockService.evaluateAndUnlock(userId, 1, overallAcc);
         }
         boolean module2Unlocked = moduleLockService.isModuleUnlocked(userId, 2);
-        boolean isComplete = Math.round(overallAcc) >= 80 && hasAttemptedAllSubLevels(userId);
+        boolean isComplete = Math.round(overallAcc) >= 80 && allSetsSolved;
 
         return new SyllableStatusResponse(
+                currentSubLevel,
+                currentSetId,
+                subLevelProgress,
                 pagsamaAcc,
                 pakingganAcc,
                 kilalaninAcc,
@@ -153,9 +182,40 @@ public class SyllableService extends BaseGameService {
         double kilalaninAcc = getSubLevelAverageAccuracy(userId, "kilalanin");
         double rhymingAcc = getSubLevelAverageAccuracy(userId, "rhyming");
 
-        // Module 1 accuracy is the average of all 4 sub-levels
-        double rawAvg = (pagsamaAcc + pakingganAcc + kilalaninAcc + rhymingAcc) / 4.0;
+        return averageModuleAccuracy(pagsamaAcc, pakingganAcc, kilalaninAcc, rhymingAcc);
+    }
+
+    private double averageModuleAccuracy(double... subLevelAccuracies) {
+        double rawAvg = Arrays.stream(subLevelAccuracies).average().orElse(0.0);
         return BigDecimal.valueOf(rawAvg).setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    private Map<String, Integer> computeSubLevelProgress(Map<String, Set<Integer>> solvedSets) {
+        Map<String, Integer> progress = new LinkedHashMap<>();
+        for (String subLevel : SUB_LEVELS) {
+            int solvedCount = solvedSets.get(subLevel).size();
+            progress.put(subLevel, (int) Math.round(solvedCount * 100.0 / SETS_PER_SUB_LEVEL));
+        }
+        return progress;
+    }
+
+    private Map<String, Set<Integer>> getSolvedSetsBySubLevel(UUID userId) {
+        Map<String, Set<Integer>> solvedSets = new LinkedHashMap<>();
+        for (String subLevel : SUB_LEVELS) {
+            solvedSets.put(subLevel, new LinkedHashSet<>());
+        }
+
+        List<SyllableProgress> records = syllableProgressRepository.findByUserId(userId);
+        for (SyllableProgress record : records) {
+            String subLevel = record.getSubLevel().toLowerCase(Locale.ROOT);
+            Integer setId = record.getSetId();
+            Set<Integer> solvedSetIds = solvedSets.get(subLevel);
+            if (solvedSetIds != null && record.getCorrectCount() > 0
+                    && setId != null && setId >= 1 && setId <= SETS_PER_SUB_LEVEL) {
+                solvedSetIds.add(setId);
+            }
+        }
+        return solvedSets;
     }
 
     private double getSubLevelAverageAccuracy(UUID userId, String subLevel) {
@@ -167,25 +227,9 @@ public class SyllableService extends BaseGameService {
         return BigDecimal.valueOf(sum / records.size()).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
-    private boolean hasAttemptedAllSubLevels(UUID userId) {
-        List<SyllableProgress> allProgress = syllableProgressRepository.findByUserId(userId);
-        boolean pagsama = false;
-        boolean pakinggan = false;
-        boolean kilalanin = false;
-        boolean rhyming = false;
-
-        for (SyllableProgress p : allProgress) {
-            if ("pagsama".equalsIgnoreCase(p.getSubLevel()))
-                pagsama = true;
-            if ("pakinggan".equalsIgnoreCase(p.getSubLevel()))
-                pakinggan = true;
-            if ("kilalanin".equalsIgnoreCase(p.getSubLevel()))
-                kilalanin = true;
-            if ("rhyming".equalsIgnoreCase(p.getSubLevel()))
-                rhyming = true;
-        }
-
-        return pagsama && pakinggan && kilalanin && rhyming;
+    private boolean hasSolvedAllSets(UUID userId) {
+        return getSolvedSetsBySubLevel(userId).values().stream()
+                .allMatch(solvedSetIds -> solvedSetIds.size() == SETS_PER_SUB_LEVEL);
     }
 
     /** Builds one syllable question from the Content Bank for the learner's tier. */

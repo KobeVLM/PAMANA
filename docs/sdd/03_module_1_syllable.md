@@ -1,5 +1,9 @@
 ## **Module 1 - Pakinggan at Kilalanin (Syllable Recognition)**
 
+### **Progress and resume behavior**
+
+Each of the four sub-levels contains five sets. `GET /api/syllables/status` returns the earliest unsolved `currentSubLevel` and `currentSetId`, plus `subLevelProgress` (distinct sets solved at least once divided by five). Step indicators use solved-set progress; attempt accuracy remains separate and cannot mark a step complete or move the learner backward. Module 1 completion and Module 2 unlock require all 20 sets to be solved at least once and overall accuracy of at least 80%.
+
 ### **1.1 Pagsama (Phoneme Blending)**
 
 **User Interface Design**

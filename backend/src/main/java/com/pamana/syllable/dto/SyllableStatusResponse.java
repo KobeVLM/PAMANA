@@ -1,9 +1,12 @@
 package com.pamana.syllable.dto;
 
-import com.pamana.syllable.dto.SyllableStatusResponse;
+import java.util.Map;
 
 public class SyllableStatusResponse {
 
+    private String currentSubLevel;
+    private int currentSetId;
+    private Map<String, Integer> subLevelProgress;
     private double pagsamaAccuracy;
     private double pakingganAccuracy;
     private double kilalaninAccuracy;
@@ -15,9 +18,14 @@ public class SyllableStatusResponse {
     public SyllableStatusResponse() {
     }
 
-    public SyllableStatusResponse(double pagsamaAccuracy, double pakingganAccuracy, 
-                                  double kilalaninAccuracy, double rhymingAccuracy, 
+    public SyllableStatusResponse(String currentSubLevel, int currentSetId,
+                                  Map<String, Integer> subLevelProgress,
+                                  double pagsamaAccuracy, double pakingganAccuracy,
+                                  double kilalaninAccuracy, double rhymingAccuracy,
                                   double module1Accuracy, boolean isComplete, boolean module2Unlocked) {
+        this.currentSubLevel = currentSubLevel;
+        this.currentSetId = currentSetId;
+        this.subLevelProgress = subLevelProgress;
         this.pagsamaAccuracy = pagsamaAccuracy;
         this.pakingganAccuracy = pakingganAccuracy;
         this.kilalaninAccuracy = kilalaninAccuracy;
@@ -25,6 +33,30 @@ public class SyllableStatusResponse {
         this.module1Accuracy = module1Accuracy;
         this.isComplete = isComplete;
         this.module2Unlocked = module2Unlocked;
+    }
+
+    public String getCurrentSubLevel() {
+        return currentSubLevel;
+    }
+
+    public void setCurrentSubLevel(String currentSubLevel) {
+        this.currentSubLevel = currentSubLevel;
+    }
+
+    public int getCurrentSetId() {
+        return currentSetId;
+    }
+
+    public void setCurrentSetId(int currentSetId) {
+        this.currentSetId = currentSetId;
+    }
+
+    public Map<String, Integer> getSubLevelProgress() {
+        return subLevelProgress;
+    }
+
+    public void setSubLevelProgress(Map<String, Integer> subLevelProgress) {
+        this.subLevelProgress = subLevelProgress;
     }
 
     // Getters and Setters
