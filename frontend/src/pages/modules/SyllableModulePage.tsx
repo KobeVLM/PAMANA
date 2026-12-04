@@ -54,11 +54,22 @@ const TIER_LABELS: Record<DifficultyTier, string> = {
 interface SyllableStatus {
   currentSubLevel: SubLevel
   currentSetId: number
-  subLevelAccuracies: Record<SubLevel, number>
+  subLevelProgress: Record<SubLevel, number>
   moduleAccuracy: number
   module2Unlocked: boolean
   overallAccuracy?: number
   isComplete?: boolean
+}
+
+interface SyllableStatusResponse {
+  currentSubLevel: SubLevel
+  currentSetId: number
+  subLevelProgress: Record<SubLevel, number>
+  module1Accuracy: number
+  module2Unlocked: boolean
+  overallAccuracy?: number
+  isComplete?: boolean
+  complete?: boolean
 }
 
 const SUB_LEVELS: SubLevel[] = ['pagsama', 'pakinggan', 'kilalanin', 'rhyming']
@@ -218,23 +229,13 @@ export const SyllableModulePage: React.FC = () => {
   }, [stopAudio])
 
   const fetchStatus = useCallback(async (): Promise<SyllableStatus> => {
-    const res = await api.get('/syllables/status')
+    const res = await api.get<SyllableStatusResponse>('/syllables/status')
     const data = res.data
 
-    let currentSubLevel: SubLevel = 'pagsama'
-    if (Math.round(data.pagsamaAccuracy) >= 80) currentSubLevel = 'pakinggan'
-    if (Math.round(data.pakingganAccuracy) >= 80) currentSubLevel = 'kilalanin'
-    if (Math.round(data.kilalaninAccuracy) >= 80) currentSubLevel = 'rhyming'
-
     return {
-      currentSubLevel,
-      currentSetId: 1,
-      subLevelAccuracies: {
-        pagsama: data.pagsamaAccuracy || 0,
-        pakinggan: data.pakingganAccuracy || 0,
-        kilalanin: data.kilalaninAccuracy || 0,
-        rhyming: data.rhymingAccuracy || 0,
-      },
+      currentSubLevel: data.currentSubLevel,
+      currentSetId: data.currentSetId,
+      subLevelProgress: data.subLevelProgress,
       moduleAccuracy: data.module1Accuracy || 0,
       module2Unlocked: Boolean(data.module2Unlocked),
       overallAccuracy:
@@ -551,14 +552,15 @@ export const SyllableModulePage: React.FC = () => {
       {/* Sub-level Steps (decorative; the progress pill above stays visible) */}
       <div data-decorative className="relative z-20 flex justify-center flex-wrap gap-2 md:gap-4 mt-2 md:mt-4 px-4">
         {SUB_LEVELS.map((sl) => {
-          const acc = status.subLevelAccuracies[sl] ?? 0
+          const progress = status.subLevelProgress[sl] ?? 0
           const label = SUB_LEVEL_LABELS[sl].fil.split('. ')[1]
           const isCurrent = status.currentSubLevel === sl
-          const isDone = Math.round(acc) >= 80
+          const isDone = progress >= 100
 
           return (
             <div
               key={sl}
+              aria-current={isCurrent ? 'step' : undefined}
               className={cn(
                 'px-5 py-2 md:px-7 md:py-2.5 rounded-full font-bold text-sm md:text-base border-b-4 shadow-md whitespace-nowrap transition-all',
                 isCurrent
@@ -568,7 +570,7 @@ export const SyllableModulePage: React.FC = () => {
                   : 'bg-gray-200 border-gray-300 text-gray-600'
               )}
             >
-              {acc > 0 ? `${label} - ${Math.round(acc)}%` : label}
+              {progress > 0 ? `${label} - ${progress}%` : label}
             </div>
           )
         })}

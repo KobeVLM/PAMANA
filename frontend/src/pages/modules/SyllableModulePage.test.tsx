@@ -43,6 +43,14 @@ vi.mock("@/components/game/AudioPlayer", () => ({
 }))
 
 const statusData = {
+  currentSubLevel: "pagsama",
+  currentSetId: 1,
+  subLevelProgress: {
+    pagsama: 0,
+    pakinggan: 0,
+    kilalanin: 0,
+    rhyming: 0,
+  },
   pagsamaAccuracy: 0,
   pakingganAccuracy: 0,
   kilalaninAccuracy: 0,
@@ -53,9 +61,12 @@ const statusData = {
   isComplete: false,
 }
 
-const makeSet = (setId = 1) => ({
+const makeSet = (
+  setId = 1,
+  subLevel: "pagsama" | "pakinggan" | "kilalanin" | "rhyming" = "pagsama"
+) => ({
   setId,
-  subLevel: "pagsama",
+  subLevel,
   consonant: "b",
   vowel: "a",
   targetSyllable: "ba",
@@ -183,4 +194,61 @@ describe("SyllableModulePage", () => {
       { timeout: 4000 }
     )
   }, 20000)
+
+  it("uses solved-set progress instead of accuracy for the active step", async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.startsWith("/syllables/set")
+          ? makeSet(2)
+          : {
+              ...statusData,
+              currentSubLevel: "pagsama",
+              currentSetId: 2,
+              pagsamaAccuracy: 100,
+              subLevelProgress: {
+                ...statusData.subLevelProgress,
+                pagsama: 20,
+              },
+            },
+      })
+    )
+
+    render(<SyllableModulePage />)
+
+    expect(await screen.findByText("Pagsama ng Tunog - 20%")).toHaveAttribute(
+      "aria-current",
+      "step"
+    )
+    expect(screen.queryByText("Pagsama ng Tunog - 100%")).not.toBeInTheDocument()
+  })
+
+  it("keeps a partially solved step active when its accuracy is below 80%", async () => {
+    mockGet.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.startsWith("/syllables/set")
+          ? makeSet(3, "pakinggan")
+          : {
+              ...statusData,
+              currentSubLevel: "pakinggan",
+              currentSetId: 3,
+              pagsamaAccuracy: 100,
+              pakingganAccuracy: 75,
+              subLevelProgress: {
+                pagsama: 100,
+                pakinggan: 40,
+                kilalanin: 0,
+                rhyming: 0,
+              },
+            },
+      })
+    )
+
+    render(<SyllableModulePage />)
+
+    expect(await screen.findByText("Pakinggan - 40%")).toHaveAttribute(
+      "aria-current",
+      "step"
+    )
+    expect(screen.getByText("Pagsama ng Tunog - 100%")).toBeInTheDocument()
+  })
 })
