@@ -58,15 +58,12 @@ interface Props {
   domain?: "self_body" | "family_home";
 }
 
-const GESTURE_LABEL = bi(
-  'Pindutin ang tamang sagot',
-  'Tap the correct answer'
-)
+const GESTURE_LABEL = bi("Pindutin ang tamang sagot", "Tap the correct answer");
 
 const GESTURE_LISTEN_LABEL = bi(
-  'Pakinggan, tap ang Susunod',
-  'Listen, then tap Next'
-)
+  "Pakinggan, tap ang Susunod",
+  "Listen, then tap Next",
+);
 
 const STEP_LABELS: Record<SpiralStep, string> = {
   pakinggan: "1. Pakinggan",
@@ -125,8 +122,10 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
   const [correctId, setCorrectId] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [moduleAccuracy, setModuleAccuracy] = useState<number | null>(null);
-  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier | null>(null);
+  const [, setModuleAccuracy] = useState<number | null>(null);
+  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier | null>(
+    null,
+  );
   const [nextWordError, setNextWordError] = useState<unknown>(null);
   const [optionsLoading, setOptionsLoading] = useState(false);
   const [optionsError, setOptionsError] = useState<unknown>(null);
@@ -260,7 +259,13 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
       const mod = (res.data as ModuleProgress[]).find(
         (p) => p.moduleNumber === moduleNumber,
       );
-      setModuleAccuracy(mod?.accuracy ?? null);
+
+      // 👈 If they have 0 completed items, force the accuracy to null (shows "—")
+      if (mod && (mod.correctItems === 0 || mod.answeredItems === 0)) {
+        setModuleAccuracy(null);
+      } else {
+        setModuleAccuracy(mod?.accuracy ?? null);
+      }
     } catch {
       /* empty */
     }
@@ -387,9 +392,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
 
       setSelectedId(optionId);
       setFeedback(isCorrect ? "correct" : "incorrect");
-      setCorrectId(
-        isCorrect || attemptStage >= 3 ? answerTargetId : null,
-      );
+      setCorrectId(isCorrect || attemptStage >= 3 ? answerTargetId : null);
 
       if (isCorrect) {
         setCelebrate((count) => count + 1);
@@ -484,7 +487,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
 
   const handleStepSelect = useCallback(
     (optionId: string) => submitStepAnswer(optionId),
-    [submitStepAnswer]
+    [submitStepAnswer],
   );
 
   const handleGuidedConfirm = useCallback(() => {
@@ -649,7 +652,10 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           : "url('/images/module-bg/m-Kitchen.jpg')",
       }}
     >
-      <div data-decorative className="absolute inset-0 bg-black/10 z-0 pointer-events-none" />
+      <div
+        data-decorative
+        className="absolute inset-0 bg-black/10 z-0 pointer-events-none"
+      />
 
       {/* Top Bar: title centred, controls left, HUD upper right. */}
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
@@ -664,7 +670,10 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
         </div>
 
-        <div data-decorative className="absolute top-0 left-1/2 -translate-x-1/2 z-10 w-full flex justify-center pointer-events-none pt-4 md:pt-6">
+        <div
+          data-decorative
+          className="absolute top-0 left-1/2 -translate-x-1/2 z-10 w-full flex justify-center pointer-events-none pt-4 md:pt-6"
+        >
           <img
             src={
               isModule2
@@ -683,9 +692,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
 
         <div className="relative z-30 flex flex-col items-end gap-2 md:flex-row md:items-center md:gap-3">
           <ProgressPill
-            value={
-              moduleComplete ? 100 : answerProgress.progress
-            }
+            value={moduleComplete ? 100 : answerProgress.progress}
             label={
               moduleComplete
                 ? "100%"
@@ -693,13 +700,20 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             }
           />
           {/* Accuracy is a separate number: the bar only moves forward. */}
-          <AccuracyChip accuracy={moduleAccuracy} />
+          <AccuracyChip
+            accuracy={
+              // Show '—' (null) until they've answered at least 3 questions.
+              // Once they have, show the true session accuracy.
+              answerProgress.answeredItems >= 3 ? answerProgress.accuracy : null
+            }
+          />
           {difficultyTier && (
-          <Badge variant="outline" 
-          className="fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#a4cba9] bg-[#2d5e3e]/95 px-4 py-1.5 shadow-[0_4px_0_#1e422b] backdrop-blur-md md:px-6 md:py-2 text-white font-heading text-sm font-black uppercase tracking-wider drop-shadow-md md:text-base hover:bg-[#2d5e3e]/95"
-          >
-          {TIER_LABELS[difficultyTier]}
-          </Badge>
+            <Badge
+              variant="outline"
+              className="fixed bottom-6 right-6 z-50 rounded-full border-4 border-[#93C5FD] bg-[#2563EB]/95 px-4 py-1.5 shadow-[0_4px_0_#1E3A8A] backdrop-blur-md md:px-6 md:py-2 text-white font-heading text-sm font-black uppercase tracking-wider drop-shadow-md md:text-base hover:bg-[#2563EB]/95"
+            >
+              {TIER_LABELS[difficultyTier]}
+            </Badge>
           )}
         </div>
       </div>
@@ -908,7 +922,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
                       }
                       className={cn(
                         "relative aspect-square flex items-center justify-center bg-contain bg-center bg-no-repeat transition-transform hover:scale-105 active:scale-95 disabled:hover:scale-100 outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-[20%] overflow-hidden drop-shadow-md",
-                        isFaded && "opacity-25 grayscale"
+                        isFaded && "opacity-25 grayscale",
                       )}
                       style={{ backgroundImage: `url(${bgImg})` }}
                     >
@@ -954,21 +968,21 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           )}
         </div>
 
-                {/* Feedback Area: stage-based guidance instead of a generic retry */}
+        {/* Feedback Area: stage-based guidance instead of a generic retry */}
         <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[600px]">
           {feedback === "correct" && (
             <div className="px-6 py-2 rounded-full font-bold text-white shadow-lg animate-bounce bg-green-500">
               Tama! Magaling!
             </div>
           )}
-          
+
           {feedback !== "correct" && (
             <ScaffoldMessage
               stage={stage}
               target={
                 currentStep === "gamitin"
-                  ? (matchOptions.find((o) => o.id === "correct-answer")?.label ??
-                    currentWord.word)
+                  ? (matchOptions.find((o) => o.id === "correct-answer")
+                      ?.label ?? currentWord.word)
                   : currentWord.word.toUpperCase()
               }
               parts={

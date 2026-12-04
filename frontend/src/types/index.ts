@@ -37,6 +37,8 @@ export interface AuthContextType {
 }
 
 export interface ModuleProgress {
+  answeredItems: number
+  correctItems: number
   moduleNumber: number
   isUnlocked: boolean
   isComplete: boolean
