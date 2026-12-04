@@ -142,7 +142,7 @@ export const SyllableModulePage: React.FC = () => {
       const keys: string[] = [];
 
       SUB_LEVELS.forEach((level) => {
-        const acc = status.subLevelAccuracies[level] || 0;
+        const acc = status.subLevelProgress[level] || 0;
         if (acc >= 80) {
           for (let i = 1; i <= SETS_PER_SUB_LEVEL; i++) {
             keys.push(`${level}:${i}`);
@@ -530,12 +530,6 @@ export const SyllableModulePage: React.FC = () => {
   }
 
   if (!currentSet || !status) return null;
-
-  const totalSolved = answerProgress.correctItems;
-  const visualSubLevel: SubLevel = 
-    totalSolved >= 15 ? "rhyming" :
-    totalSolved >= 10 ? "kilalanin" :
-    totalSolved >= 5 ? "pakinggan" : "pagsama";
     
   return (
     <div
