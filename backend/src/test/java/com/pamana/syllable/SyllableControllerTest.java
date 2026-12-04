@@ -100,8 +100,55 @@ public class SyllableControllerTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.pagsamaAccuracy", is(100.0)))
                                 .andExpect(jsonPath("$.pakingganAccuracy", is(0.0)))
+                                .andExpect(jsonPath("$.currentSubLevel", is("pagsama")))
+                                .andExpect(jsonPath("$.currentSetId", is(2)))
+                                .andExpect(jsonPath("$.subLevelProgress.pagsama", is(20)))
                                 .andExpect(jsonPath("$.module2Unlocked", is(false)))
                                 .andExpect(jsonPath("$.complete", is(false)));
+        }
+
+        @Test
+        public void testProgressUsesSolvedSetsAndDoesNotRewindAfterRetry() throws Exception {
+                String[] subLevels = { "pagsama", "pakinggan", "kilalanin", "rhyming" };
+                for (String subLevel : subLevels) {
+                        postAnswer(subLevel, 1, true);
+                }
+
+                mockMvc.perform(get("/api/syllables/status")
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.currentSubLevel", is("pagsama")))
+                                .andExpect(jsonPath("$.currentSetId", is(2)))
+                                .andExpect(jsonPath("$.subLevelProgress.pagsama", is(20)))
+                                .andExpect(jsonPath("$.subLevelProgress.pakinggan", is(20)))
+                                .andExpect(jsonPath("$.complete", is(false)))
+                                .andExpect(jsonPath("$.module2Unlocked", is(false)));
+
+                for (int setId = 2; setId <= 5; setId++) {
+                        postAnswer("pagsama", setId, true);
+                }
+                postAnswer("pakinggan", 2, false);
+                postAnswer("pakinggan", 2, true);
+
+                mockMvc.perform(get("/api/syllables/status")
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.currentSubLevel", is("pakinggan")))
+                                .andExpect(jsonPath("$.currentSetId", is(3)))
+                                .andExpect(jsonPath("$.subLevelProgress.pagsama", is(100)))
+                                .andExpect(jsonPath("$.subLevelProgress.pakinggan", is(40)))
+                                .andExpect(jsonPath("$.pakingganAccuracy", is(75.0)))
+                                .andExpect(jsonPath("$.complete", is(false)))
+                                .andExpect(jsonPath("$.module2Unlocked", is(false)));
+        }
+
+        private void postAnswer(String subLevel, int setId, boolean correct) throws Exception {
+                SyllableProgressRequest request = new SyllableProgressRequest(subLevel, setId, "A", correct);
+                mockMvc.perform(post("/api/syllables/progress")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isCreated());
         }
 
         @Test
