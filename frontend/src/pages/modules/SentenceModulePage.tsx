@@ -53,6 +53,17 @@ const PIN_MESSAGE = bi(
   "One word is now in place. Arrange the other words!",
 );
 
+const CONFETTI_PIECES = [
+  { left: "8%", delay: "0ms", duration: "4.2s", color: "#FACC15", shape: "ribbon" },
+  { left: "19%", delay: "500ms", duration: "4.7s", color: "#8CC63F", shape: "circle" },
+  { left: "31%", delay: "1000ms", duration: "4.1s", color: "#F97316", shape: "ribbon" },
+  { left: "44%", delay: "300ms", duration: "5.0s", color: "#38BDF8", shape: "circle" },
+  { left: "58%", delay: "850ms", duration: "4.4s", color: "#FACC15", shape: "ribbon" },
+  { left: "71%", delay: "200ms", duration: "4.8s", color: "#A855F7", shape: "circle" },
+  { left: "83%", delay: "700ms", duration: "4.3s", color: "#8CC63F", shape: "ribbon" },
+  { left: "92%", delay: "400ms", duration: "4.9s", color: "#F97316", shape: "circle" },
+] as const;
+
 const toTiles = (words: string[]): WordTile[] =>
   words.map((word, index) => ({ id: `word-${index}-${word}`, word }));
 
@@ -393,24 +404,139 @@ export const SentenceModulePage: React.FC = () => {
   // ── Tier 2 announcement screen ──────────────────────────────────────────
   if (showTierAnnouncement) {
     return (
-      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-sm text-center shadow-2xl border-b-8 border-gray-200">
-          <div className="animate-bounce text-6xl mb-4" aria-hidden="true">
-            🌟
+      <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-gradient-to-b from-[#BAE6FD] via-[#E0F2FE] to-[#D9F99D] p-4 sm:p-6">
+        {/* Celebration Confetti & Sparkles */}
+        <div
+          data-decorative
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+        >
+          {CONFETTI_PIECES.map((piece, idx) => (
+            <span
+              key={idx}
+              className={cn(
+                "celebration-confetti absolute -top-6 opacity-90",
+                piece.shape === "circle"
+                  ? "h-3 w-3 rounded-full"
+                  : "h-4 w-2 rounded-[2px]",
+              )}
+              style={{
+                left: piece.left,
+                backgroundColor: piece.color,
+                animationDuration: piece.duration,
+                animationDelay: piece.delay,
+              }}
+            />
+          ))}
+          <span className="celebration-pop absolute left-[14%] bottom-[18%] text-2xl text-[#FACC15] drop-shadow-[0_2px_0_#CA8A04]">
+            ✦
+          </span>
+          <span className="celebration-pop absolute right-[15%] top-[16%] text-2xl text-[#FACC15] drop-shadow-[0_2px_0_#CA8A04]">
+            ★
+          </span>
+        </div>
+
+        {/* Main Tier 2 Announcement Card */}
+        <div className="relative z-10 w-full max-w-md rounded-[2.25rem] border-[5px] border-[#56841D] bg-[#FFFDF7] p-6 text-center shadow-[0_10px_0_#243D08,0_20px_36px_rgba(0,0,0,0.28)] sm:p-8">
+          {/* "Magaling, Apo!" Speech Bubble */}
+          <div className="celebration-pop relative mx-auto mb-3 w-fit rounded-full border-[3px] border-[#56841D] bg-gradient-to-b from-[#FEF9C3] to-[#FDE047] px-5 py-1.5 shadow-[0_4px_0_#243D08]">
+            <span className="text-base font-black tracking-wide text-[#1B4325] sm:text-lg">
+              Magaling, Apo!
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-[3px] border-r-[3px] border-[#56841D] bg-[#FDE047]"
+            />
           </div>
-          <h2 className="mb-2 font-heading text-2xl font-bold text-[#2b5c3b]">
-            Tier 1 Complete!
+
+          {/* Lolo Character with Soft Glow */}
+          <div className="relative mx-auto mb-4 flex items-center justify-center">
+            <div
+              data-decorative
+              aria-hidden="true"
+              className="celebration-pulse absolute h-36 w-36 rounded-full bg-[#FEF08A]/80 blur-lg"
+            />
+            <img
+              src="/images/Lolo-C.png"
+              alt="Lolo"
+              width={256}
+              height={256}
+              decoding="async"
+              className="relative z-10 mx-auto h-40 w-40 object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.25)]"
+            />
+          </div>
+
+          <h2 className="mb-2 font-heading text-2xl font-black text-[#1B4325] sm:text-3xl">
+            🎉 Tier 1 Complete!
           </h2>
-          <p className="text-[#3f7d52] mb-6">
-            Napakahusay mo, apo! Handa na tayo sa susunod na hamon!
-          </p>
+
+          <div className="mb-6 rounded-2xl border-[3px] border-[#8CC63F] bg-gradient-to-b from-[#F9FDE8] to-[#EEF7D4] px-4 py-3 shadow-[inset_0_2px_6px_rgba(0,0,0,0.05)]">
+            <p className="text-base font-bold text-[#4E7A16]">
+              Awesome job! Ready for the next challenge?
+            </p>
+          </div>
+
           <button
             onClick={handleStartTier2}
-            className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-4 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
+            className="group relative flex w-full items-center justify-center gap-2 rounded-2xl border-[3px] border-[#C2410C] bg-[#F97316] px-6 py-4 text-lg font-black uppercase tracking-wide text-white shadow-[0_6px_0_#9A3412] transition-all hover:-translate-y-0.5 hover:bg-[#EA580C] hover:shadow-[0_8px_0_#9A3412] active:translate-y-1 active:shadow-none"
           >
-            Simulan ang Tier 2!
+            Start Tier 2!
           </button>
         </div>
+
+        <style>{`
+          @keyframes celebrationFall {
+            0% {
+              transform: translate3d(0, -10vh, 0) rotate(0deg) rotateY(0deg);
+              opacity: 0;
+            }
+            15% {
+              opacity: 0.95;
+            }
+            50% {
+              transform: translate3d(-24px, 48vh, 0) rotate(240deg) rotateY(180deg);
+            }
+            85% {
+              opacity: 0.95;
+            }
+            100% {
+              transform: translate3d(24px, 108vh, 0) rotate(520deg) rotateY(360deg);
+              opacity: 0;
+            }
+          }
+          @keyframes celebrationPop {
+            0% {
+              transform: scale(0.9);
+            }
+            50% {
+              transform: scale(1.05);
+            }
+            100% {
+              transform: scale(1);
+            }
+          }
+          @keyframes celebrationPulse {
+            0%, 100% {
+              transform: scale(0.95);
+              opacity: 0.7;
+            }
+            50% {
+              transform: scale(1.06);
+              opacity: 1;
+            }
+          }
+          .celebration-confetti {
+            animation-name: celebrationFall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+          }
+          .celebration-pop {
+            animation: celebrationPop 1.4s ease-in-out infinite;
+          }
+          .celebration-pulse {
+            animation: celebrationPulse 2.2s ease-in-out infinite;
+          }
+        `}</style>
       </div>
     );
   }
@@ -420,23 +546,20 @@ export const SentenceModulePage: React.FC = () => {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
         <div className="relative w-full max-w-4xl bg-black rounded-3xl overflow-hidden shadow-2xl border-b-8 border-gray-200">
-          {/* Video Player */}
           <video
             src="/video/PART2.mp4"
             className="w-full h-auto max-h-[80vh] object-contain"
             playsInline
             autoPlay
-            onEnded={() => navigate("/trail")} // Auto-redirect to trail when video finishes
+            onEnded={() => navigate("/trail")}
             onError={(e) => {
               console.error("PART2 video failed to load", e);
-              // Fallback: if video fails, show the old "Tagpuan!" text so the user isn't stuck
               e.currentTarget.style.display = "none";
               const fallback = document.getElementById("video-fallback");
               if (fallback) fallback.style.display = "flex";
             }}
           />
 
-          {/* Fallback Content (Hidden by default, shows if video 404s) */}
           <div
             id="video-fallback"
             className="hidden flex-col items-center justify-center p-8 text-center bg-white w-full h-full absolute inset-0 z-10"
@@ -463,7 +586,6 @@ export const SentenceModulePage: React.FC = () => {
             </button>
           </div>
 
-          {/* Skip Button (in case they want to bypass the video) */}
           <button
             onClick={() => navigate("/trail")}
             className="absolute bottom-4 right-4 z-20 text-white text-sm md:text-base font-black bg-black/50 hover:bg-black/80 px-4 py-1.5 md:px-5 md:py-2 rounded-full border border-white/20 transition-all shadow-lg backdrop-blur-md"
@@ -553,26 +675,31 @@ export const SentenceModulePage: React.FC = () => {
       </div>
 
       {/* Feedback & Progressive Guide Area — pinned to the left side */}
-      <div className="fixed left-4 bottom-10 md:left-8 md:bottom-16 z-50 flex flex-col items-start gap-2 w-fit max-w-[90vw] md:max-w-[420px]">
+      <div className="fixed left-4 bottom-10 z-50 flex w-fit max-w-[92vw] flex-col items-start gap-3 md:left-8 md:bottom-16 md:max-w-[460px]">
         {feedback === "correct" && (
-          <div className="px-6 py-2 rounded-full font-black text-white shadow-lg text-base md:text-lg bg-green-500 animate-in fade-in slide-in-from-top-2 duration-200">
-            {STRINGS.correct.fil}
+          <div className="animate-in fade-in slide-in-from-top-2 flex items-center gap-2.5 rounded-full border-[4px] border-[#4E7A16] bg-gradient-to-b from-[#A3DF46] to-[#7CB82F] px-7 py-3 text-lg font-black text-white shadow-[0_5px_0_#243D08,0_8px_16px_rgba(0,0,0,0.4)] [text-shadow:0_2px_0_#204D2B] duration-200 md:text-xl">
+            <span className="text-xl md:text-2xl" aria-hidden="true">
+              ✓
+            </span>
+            <span>{STRINGS.correct.fil}</span>
           </div>
         )}
 
         {feedback !== "correct" && wrongAttempts > 0 && (
-          <div className="flex flex-col items-start gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="px-6 py-2 rounded-full font-black text-white shadow-lg text-base md:text-lg bg-red-500">
-              Not quite ... try again!
+          <div className="animate-in fade-in slide-in-from-top-2 flex w-full flex-col items-start gap-3 duration-200">
+            <div className="flex items-center gap-2.5 rounded-full border-[4px] border-[#991B1B] bg-gradient-to-b from-[#F87171] to-[#EF4444] px-7 py-3 text-lg font-black text-white shadow-[0_5px_0_#7F1D1D,0_8px_16px_rgba(0,0,0,0.4)] [text-shadow:0_2px_0_#7F1D1D] md:text-xl">
+              <span>Not quite ... try again</span>
             </div>
 
-            <ScaffoldMessage
-              stage={stage}
-              target={task.correctOrder.join(" ")}
-              message={stage === 2 ? PIN_MESSAGE : undefined}
-              onReplay={replaySentence}
-              onConfirm={() => void handleGuidedConfirm()}
-            />
+            <div className="w-full rounded-3xl border-[4px] border-[#56841D] bg-[#FFFDF7]/95 p-4 shadow-[0_6px_0_#243D08,0_12px_22px_rgba(0,0,0,0.35)] backdrop-blur-xs">
+              <ScaffoldMessage
+                stage={stage}
+                target={task.correctOrder.join(" ")}
+                message={stage === 2 ? PIN_MESSAGE : undefined}
+                onReplay={replaySentence}
+                onConfirm={() => void handleGuidedConfirm()}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -638,7 +765,7 @@ export const SentenceModulePage: React.FC = () => {
             />
           )}
 
-          <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-1.5 text-sm font-black text-[#8A6D4D] drop-shadow-sm">
               <MousePointerClick className="h-4 w-4" aria-hidden="true" />
               <span>Drag or tap two words to form the correct sentence:</span>
@@ -655,7 +782,7 @@ export const SentenceModulePage: React.FC = () => {
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch gap-3">
+          <div className="flex flex-col lg:flex-row items-stretch gap-3">
             {/* Recessed Word Tiles Slot */}
             <div className="flex-1 min-w-0 bg-[#E8D5B5] p-2 rounded-xl shadow-[inset_0_3px_6px_rgba(0,0,0,0.15)] flex items-center">
               <div className="w-full">
@@ -666,36 +793,40 @@ export const SentenceModulePage: React.FC = () => {
                   onSelectIndex={handleSelectWord}
                   disabled={isSubmitting || feedback !== null || showGesture}
                   lockedIndices={lockedIndex >= 0 ? [lockedIndex] : []}
-                  ariaLabel="Mga salita ng pangungusap (Sentence words)"
+                  ariaLabel="Mga salita ng pangungungusap (Sentence words)"
                 />
               </div>
             </div>
 
             {/* Submit Button */}
-            {feedback === "incorrect" ? (
-              <button
-                type="button"
-                onClick={handleRetry}
-                disabled={isSubmitting}
-                className={cn(
-                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap",
-                )}
-              >
-                Subukan Ulit
-                <Undo2 className="w-5 h-5 stroke-[3]" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => void handleSubmit()}
-                disabled={isSubmitting || feedback === "correct" || showGesture}
-                className={cn(
-                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-6 rounded-xl border-b-[4px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap",
-                )}
-              >
-                {isSubmitting ? "Checking..." : "Submit Answer"}
-              </button>
-            )}
+            <div className="shrink-0 flex w-full lg:w-32">
+              {feedback === "incorrect" ? (
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={isSubmitting}
+                  className={cn(
+                    "w-full flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-500 disabled:opacity-50 text-amber-950 font-black px-3 py-2.5 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-sm whitespace-nowrap leading-none",
+                  )}
+                >
+                  Subukan Ulit
+                  <Undo2 className="w-4 h-4 stroke-[3]" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handleSubmit()}
+                  disabled={
+                    isSubmitting || feedback === "correct" || showGesture
+                  }
+                  className={cn(
+                    "w-full flex items-center justify-center bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-3 py-2.5 rounded-xl border-b-[4px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-md text-sm whitespace-nowrap leading-none",
+                  )}
+                >
+                  {isSubmitting ? "Checking..." : "Submit Answer"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

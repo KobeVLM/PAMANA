@@ -168,7 +168,7 @@ describe("SentencePracticePage", () => {
     expect(screen.getByText(/Heto ang tamang sagot: Ang pusa ay mabait/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /Kumpirmahin/i }))
-    expect(screen.getByText(/Tama! Napakahusay!/)).toBeInTheDocument()
+    expect(screen.getByText(/Tama... Napakahusay!/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Susunod/i })).toBeInTheDocument()
   }, 20000)
 })
