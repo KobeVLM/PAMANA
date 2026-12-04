@@ -165,31 +165,39 @@ export const TrailMapPage: React.FC = () => {
       try {
         const response = await api.get(`/modules/progress/${user?.id}`);
         setModuleProgress(response.data);
-      } catch {
+            } catch {
         setModuleProgress([
           {
             moduleNumber: 1,
             isUnlocked: true,
             isComplete: false,
             accuracy: null,
+            answeredItems: 0,
+            correctItems: 0,
           },
           {
             moduleNumber: 2,
             isUnlocked: false,
             isComplete: false,
             accuracy: null,
+            answeredItems: 0,
+            correctItems: 0,
           },
           {
             moduleNumber: 3,
             isUnlocked: false,
             isComplete: false,
             accuracy: null,
+            answeredItems: 0,
+            correctItems: 0,
           },
           {
             moduleNumber: 4,
             isUnlocked: false,
             isComplete: false,
             accuracy: null,
+            answeredItems: 0,
+            correctItems: 0,
           },
         ]);
       } finally {
