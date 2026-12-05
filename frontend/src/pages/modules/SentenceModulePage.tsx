@@ -793,7 +793,7 @@ export const SentenceModulePage: React.FC = () => {
                   onSelectIndex={handleSelectWord}
                   disabled={isSubmitting || feedback !== null || showGesture}
                   lockedIndices={lockedIndex >= 0 ? [lockedIndex] : []}
-                  ariaLabel="Mga salita ng pangungungusap (Sentence words)"
+                  ariaLabel="Mga salita ng pangungusap (Sentence words)"
                 />
               </div>
             </div>
