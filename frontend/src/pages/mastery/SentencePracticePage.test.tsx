@@ -173,6 +173,30 @@ describe("SentencePracticePage", () => {
     expect(screen.getByRole("progressbar")).toBeInTheDocument()
   })
 
+  it("does not report mastery as completed when no practice tasks are available", async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith("/modules/progress/")) {
+        return Promise.resolve({ data: [{ moduleNumber: 4, isComplete: true }] })
+      }
+      if (url.startsWith("/sentences/practice-tasks")) {
+        return Promise.resolve({ status: 200, data: [] })
+      }
+      return Promise.resolve({ data: null })
+    })
+
+    render(<SentencePracticePage />)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Walang available na gawain",
+    )
+    expect(
+      screen.queryByText(/Natapos mo na ang lahat ng sentence tasks/),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("button", { name: "Subukan Muli" }),
+    ).toBeInTheDocument()
+  })
+
   it("pins a word at stage 2 and confirms the answer at stage 3", async () => {
     const user = userEvent.setup()
     mockGet.mockImplementation((url: string) => {

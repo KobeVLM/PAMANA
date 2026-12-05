@@ -396,24 +396,11 @@ export const SentencePracticePage: React.FC = () => {
   if (isNoTasks || (!isLoading && !task)) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl p-8 max-w-sm text-center shadow-2xl border-b-8 border-gray-200">
-          <div className="text-6xl mb-4" aria-hidden="true">
-            🎉
-          </div>
-          <h2 className="mb-2 font-heading text-2xl font-bold text-[#2b5c3b]">
-            Wala nang Gawain!
-          </h2>
-          <p className="text-[#3f7d52] mb-6">
-            Natapos mo na ang lahat ng sentence tasks. Magpatuloy sa ibang
-            module o bumalik sa Home.
-          </p>
-          <button
-            onClick={() => navigate("/home")}
-            className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-4 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
-          >
-            Bumalik sa Home
-          </button>
-        </div>
+        <ErrorState
+          title="Walang available na gawain"
+          description="Hindi pa available ang mga sentence task. Pakisubukan muli."
+          onRetry={() => void loadTasks()}
+        />
       </div>
     );
   }
