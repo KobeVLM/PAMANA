@@ -48,6 +48,33 @@ const task = {
   completed: false,
 }
 
+const practiceTasks = [
+  {
+    taskId: "practice-1",
+    scrambledWords: ["si", "Ako", "Lolo"],
+    correctOrder: ["Ako", "si", "Lolo"],
+    audioUrl: "/audio/sentence-1.mp3",
+    tier: 1,
+    completed: false,
+  },
+  {
+    taskId: "practice-2",
+    scrambledWords: ["si", "Kumain", "Nanay"],
+    correctOrder: ["Kumain", "si", "Nanay"],
+    audioUrl: "/audio/sentence-2.mp3",
+    tier: 1,
+    completed: false,
+  },
+  {
+    taskId: "practice-3",
+    scrambledWords: ["ang", "Malinis", "bahay"],
+    correctOrder: ["Malinis", "ang", "bahay"],
+    audioUrl: "/audio/sentence-3.mp3",
+    tier: 1,
+    completed: false,
+  },
+]
+
 const mockGet = api.get as Mock
 const mockPost = api.post as Mock
 const submit = () => screen.getByRole("button", { name: "Isumite" })
@@ -115,6 +142,9 @@ describe("SentencePracticePage", () => {
       if (url.startsWith("/modules/progress/")) {
         return Promise.resolve({ data: [{ moduleNumber: 4, isComplete: true }] })
       }
+      if (url.startsWith("/sentences/practice-tasks")) {
+        return Promise.resolve({ status: 200, data: practiceTasks })
+      }
       if (url.startsWith("/sentences/task")) {
         return Promise.resolve({ status: 200, data: task })
       }
@@ -128,15 +158,15 @@ describe("SentencePracticePage", () => {
     render(<SentencePracticePage />)
 
     await screen.findByRole("group", { name: /Mga salita ng pangungusap/i })
-    const angButton = await screen.findByText("Ang")
-    const angTile = () => angButton.closest("button") as HTMLButtonElement
-    expect(angTile()).toBeDisabled()
+    const akoButton = await screen.findByText("Ako")
+    const akoTile = () => akoButton.closest("button") as HTMLButtonElement
+    expect(akoTile()).toBeDisabled()
     expect(
       screen.getByText("Tap two words to swap their order")
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: /Skip/i }))
-    expect(angTile()).toBeEnabled()
+    expect(akoTile()).toBeEnabled()
 
     await user.click(screen.getByRole("button", { name: /Buksan ang Focus View/i }))
     expect(document.documentElement).toHaveClass("pamana-focus")
@@ -145,6 +175,18 @@ describe("SentencePracticePage", () => {
 
   it("pins a word at stage 2 and confirms the answer at stage 3", async () => {
     const user = userEvent.setup()
+    mockGet.mockImplementation((url: string) => {
+      if (url.startsWith("/modules/progress/")) {
+        return Promise.resolve({ data: [{ moduleNumber: 4, isComplete: true }] })
+      }
+      if (url.startsWith("/sentences/practice-tasks")) {
+        return Promise.resolve({
+          status: 200,
+          data: [task, ...practiceTasks.slice(1)],
+        })
+      }
+      return Promise.resolve({ data: null })
+    })
     render(<SentencePracticePage />)
 
     await screen.findByRole("group", { name: /Mga salita ng pangungusap/i })
@@ -171,4 +213,44 @@ describe("SentencePracticePage", () => {
     expect(screen.getByText(/Tama... Napakahusay!/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Susunod/i })).toBeInTheDocument()
   }, 20000)
+
+  it("uses a different sentence for each practice round", async () => {
+    const user = userEvent.setup()
+    render(<SentencePracticePage />)
+
+    await screen.findByRole("group", { name: /Mga salita ng pangungusap/i })
+    await screen.findByRole("button", { name: "Lolo" })
+    expect(
+      within(screen.getByRole("group", { name: /Mga salita ng pangungusap/i }))
+        .getAllByRole("button")
+        .map((button) => button.textContent?.trim()),
+    ).toEqual(["si", "Ako", "Lolo"])
+
+    const solveCurrentTask = async (firstWord: string, secondWord: string) => {
+      await user.click(screen.getByRole("button", { name: /Skip/i }))
+      await user.click(screen.getByRole("button", { name: firstWord }))
+      await user.click(screen.getByRole("button", { name: secondWord }))
+      await user.click(submit())
+    }
+
+    await solveCurrentTask("si", "Ako")
+    await screen.findByRole("button", { name: /Susunod/i })
+    await user.click(screen.getByRole("button", { name: /Susunod/i }))
+    await screen.findByRole("button", { name: "Kumain" })
+    expect(
+      within(screen.getByRole("group", { name: /Mga salita ng pangungusap/i }))
+        .getAllByRole("button")
+        .map((button) => button.textContent?.trim()),
+    ).toEqual(["si", "Kumain", "Nanay"])
+
+    await solveCurrentTask("si", "Kumain")
+    await screen.findByRole("button", { name: /Susunod/i })
+    await user.click(screen.getByRole("button", { name: /Susunod/i }))
+    await screen.findByRole("button", { name: "Malinis" })
+    expect(
+      within(screen.getByRole("group", { name: /Mga salita ng pangungusap/i }))
+        .getAllByRole("button")
+        .map((button) => button.textContent?.trim()),
+    ).toEqual(["ang", "Malinis", "bahay"])
+  }, 30000)
 })

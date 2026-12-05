@@ -131,6 +131,13 @@ public class SentenceControllerTest {
                                 .andExpect(jsonPath("$.attempts", is(1)))
                                 .andExpect(jsonPath("$.accuracy", is(0.0)));
 
+                // An incorrect attempt must keep the learner on the same sentence.
+                mockMvc.perform(get("/api/sentences/task")
+                                .header("Authorization", "Bearer " + token)
+                                .param("tier", "1"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.taskId", is(taskIdStr)));
+
                 // 3. Submit correct arrangement attempt
                 SentenceProgressRequest correctReq = new SentenceProgressRequest(taskId,
                                 Arrays.asList("Ako", "si", "Lolo"));
@@ -142,6 +149,38 @@ public class SentenceControllerTest {
                                 .andExpect(jsonPath("$.correct", is(true)))
                                 .andExpect(jsonPath("$.attempts", is(2)))
                                 .andExpect(jsonPath("$.accuracy", is(50.0))); // 1 correct / 2 attempts = 50.0%
+
+                // Once "Ako si Lolo" is correct, the next task must be returned.
+                mockMvc.perform(get("/api/sentences/task")
+                                .header("Authorization", "Bearer " + token)
+                                .param("tier", "1"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.taskId",
+                                                is("22222222-2222-2222-2222-222222222222")))
+                                .andExpect(jsonPath("$.correctOrder",
+                                                contains("Kumain", "si", "Nanay")));
+        }
+
+        @Test
+        public void practiceTasksReturnsAllTierOneSentencesWithoutChangingLessonProgress() throws Exception {
+                mockMvc.perform(get("/api/sentences/practice-tasks")
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$", hasSize(5)))
+                                .andExpect(jsonPath("$[0].taskId",
+                                                is("11111111-1111-1111-1111-111111111111")))
+                                .andExpect(jsonPath("$[1].correctOrder",
+                                                contains("Kumain", "si", "Nanay")));
+
+                assertEquals(0, sentenceProgressRepository.findByUserIdAndTier(userId, 1).size(),
+                                "Practice task retrieval must not modify lesson progress.");
+
+                mockMvc.perform(get("/api/sentences/task")
+                                .header("Authorization", "Bearer " + token)
+                                .param("tier", "1"))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.taskId",
+                                                is("11111111-1111-1111-1111-111111111111")));
         }
 
         @Test
