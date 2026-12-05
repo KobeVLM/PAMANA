@@ -170,7 +170,7 @@ export interface AccuracyChipProps {
  */
 export function AccuracyChip({
   accuracy,
-  label = "Accuracy",
+  label = "Katumpakan",
   labelEn = "Accuracy",
   size = "compact",
   className,
