@@ -103,6 +103,20 @@ public class SentenceService extends BaseGameService {
         return null;
     }
 
+    @Transactional(readOnly = true)
+    public List<SentenceTaskResponse> getSentencePracticeTasks() {
+        return TASKS.stream()
+                .filter(task -> task.getTier() == 1)
+                .map(task -> new SentenceTaskResponse(
+                        task.getId(),
+                        task.getScrambledWords(),
+                        task.getCorrectOrder(),
+                        task.getAudioUrl(),
+                        task.getTier(),
+                        false))
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public SentenceResultResponse evaluateSentenceAnswer(UUID userId, UUID taskId, List<String> submittedOrder,
             UUID runId) {

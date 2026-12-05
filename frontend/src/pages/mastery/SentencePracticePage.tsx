@@ -101,6 +101,7 @@ export const SentencePracticePage: React.FC = () => {
   const [celebrate, setCelebrate] = useState(0);
 
   const [task, setTask] = useState<SentenceTask | null>(null);
+  const [practiceTasks, setPracticeTasks] = useState<SentenceTask[]>([]);
   // Wrong submissions drive the 3-stage guidance; a guided confirm at stage 3
   // records the solved item without erasing these earlier attempts.
   const [wrongAttempts, setWrongAttempts] = useState(0);
@@ -133,7 +134,7 @@ export const SentencePracticePage: React.FC = () => {
     return { allowed: Boolean(mod?.isComplete) };
   }, [user?.id]);
 
-  const loadTask = useCallback(async () => {
+  const loadTasks = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     setIsNoTasks(false);
@@ -144,24 +145,28 @@ export const SentencePracticePage: React.FC = () => {
         return;
       }
 
-      const res = await api.get<SentenceTask | null>("/sentences/task", {
-        params: { tier: 1 },
-      });
-
-      if (res.status === 204 || !res.data) {
+      const res = await api.get<SentenceTask[]>("/sentences/practice-tasks");
+      if (!Array.isArray(res.data) || res.data.length === 0) {
+        setPracticeTasks([]);
+        setTask(null);
         setIsNoTasks(true);
         return;
       }
 
-      const data = res.data;
+      const tasks = res.data;
       if (
-        !data?.taskId ||
-        !Array.isArray(data.correctOrder) ||
-        data.correctOrder.length === 0
+        tasks.some(
+          (item) =>
+            !item?.taskId ||
+            !Array.isArray(item.scrambledWords) ||
+            !Array.isArray(item.correctOrder) ||
+            item.correctOrder.length === 0,
+        )
       ) {
         throw new Error("Malformed sentence task response");
       }
-      setTask(data);
+      setPracticeTasks(tasks);
+      setTask(tasks[0]);
       setShowGesture(true);
     } catch (err) {
       setLoadError(err);
@@ -171,8 +176,8 @@ export const SentencePracticePage: React.FC = () => {
   }, [checkPrerequisite, navigate]);
 
   useEffect(() => {
-    void loadTask();
-  }, [loadTask]);
+    void loadTasks();
+  }, [loadTasks]);
 
   // Prepare the tiles whenever a new task arrives.
   useEffect(() => {
@@ -346,8 +351,13 @@ export const SentencePracticePage: React.FC = () => {
     if (round >= MAX_ROUNDS) {
       setIsComplete(true);
     } else {
+      const nextTask = practiceTasks[round];
+      if (!nextTask) {
+        setIsNoTasks(true);
+        return;
+      }
       setRound((r) => r + 1);
-      void loadTask();
+      setTask(nextTask);
     }
   };
 
@@ -356,7 +366,7 @@ export const SentencePracticePage: React.FC = () => {
     answerProgress.reset();
     setIsComplete(false);
     setRound(1);
-    void loadTask();
+    void loadTasks();
   };
 
   const arrangedSentence = useMemo(
@@ -377,7 +387,7 @@ export const SentencePracticePage: React.FC = () => {
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
         <ErrorState
           description="Hindi ma-load ang gawain. Pakisubukan muli."
-          onRetry={() => void loadTask()}
+          onRetry={() => void loadTasks()}
         />
       </div>
     );

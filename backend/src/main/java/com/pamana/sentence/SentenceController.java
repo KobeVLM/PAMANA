@@ -14,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -47,6 +48,19 @@ public class SentenceController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/practice-tasks")
+    @PreAuthorize("hasRole('LEARNER')")
+    public ResponseEntity<List<SentenceTaskResponse>> getSentencePracticeTasks(Principal principal) {
+        UUID userId = UUID.fromString(principal.getName());
+        log.info("REST API: Fetch sentence practice tasks for user: {}", userId);
+
+        if (!moduleLockService.isModuleUnlocked(userId, 4)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        return ResponseEntity.ok(sentenceService.getSentencePracticeTasks());
     }
 
     @PostMapping("/progress")
