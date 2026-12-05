@@ -187,7 +187,16 @@ public class VocabularyControllerTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.difficultyTier", is("CHALLENGE")))
                                 .andExpect(jsonPath("$.sentenceTemplate", containsString("____")))
+                                .andExpect(jsonPath("$.sentenceTemplate",
+                                                is("Ang aking ____ ay malinaw makakita.")))
                                 .andExpect(jsonPath("$.sentenceTemplate", not(is("Ito ay ____."))));
+
+                var nanay = vocabularyItemRepository.findByWord("Nanay").orElseThrow();
+                mockMvc.perform(get("/api/vocabulary/gamitin/" + nanay.getId())
+                                .header("Authorization", "Bearer " + token))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.sentenceTemplate",
+                                                is("Tinulungan ko si ____ sa paglilinis ng bahay.")));
         }
 
         @Test
