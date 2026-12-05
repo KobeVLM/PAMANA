@@ -155,79 +155,79 @@ public class DbSeeder implements CommandLineRunner {
         String word = item.getWord().toLowerCase();
         switch (word) {
             case "mata" -> {
-                item.setDialogueTemplate("Ginagamit natin ang ating ____ upang makakita.");
+                item.setDialogueTemplate("Ang aking ____ ay malinaw makakita.");
                 item.setChallengeDistractors("ilong,bibig,noo");
             }
             case "kamay" -> {
-                item.setDialogueTemplate("Maghugas ng ____ bago kumain.");
+                item.setDialogueTemplate("Gamitin ang iyong ____ para kumain.");
                 item.setChallengeDistractors("paa,ulo,likod");
             }
             case "ilong" -> {
-                item.setDialogueTemplate("Naaamoy ko ang bulaklak gamit ang aking ____.");
+                item.setDialogueTemplate("Amuyin ang bulaklak gamit ang ____.");
                 item.setChallengeDistractors("mata,bibig,noo");
             }
             case "bibig" -> {
-                item.setDialogueTemplate("Binubuksan natin ang ____ kapag kumakain o nagsasalita.");
+                item.setDialogueTemplate("Ginagamit ko ang aking ____ sa pagsasalita.");
                 item.setChallengeDistractors("ilong,mata,tenga");
             }
             case "tenga" -> {
-                item.setDialogueTemplate("Nakikinig ako sa musika gamit ang aking ____.");
+                item.setDialogueTemplate("Pakinggan ang ibon gamit ang ____.");
                 item.setChallengeDistractors("mata,ilong,noo");
             }
             case "ulo" -> {
-                item.setDialogueTemplate("May suot na sombrero sa kanyang ____ si kuya.");
+                item.setDialogueTemplate("Isuot ang sumbrero sa iyong ____.");
                 item.setChallengeDistractors("noo,kamay,paa");
             }
             case "paa" -> {
-                item.setDialogueTemplate("Sinuot niya ang sapatos sa kanyang ____.");
+                item.setDialogueTemplate("Lumalakad ako gamit ang aking ____.");
                 item.setChallengeDistractors("kamay,tiyan,likod");
             }
             case "likod" -> {
-                item.setDialogueTemplate("Bitbit niya ang bag sa kanyang ____.");
+                item.setDialogueTemplate("Tuwid dapat ang iyong ____ kapag nakaupo.");
                 item.setChallengeDistractors("tiyan,ulo,paa");
             }
             case "tiyan" -> {
-                item.setDialogueTemplate("Busog na ang aking ____ dahil sa masarap na pagkain.");
+                item.setDialogueTemplate("Busog ang aking ____ pagkatapos kumain.");
                 item.setChallengeDistractors("likod,paa,kamay");
             }
             case "noo" -> {
-                item.setDialogueTemplate("Hinalikan ni Nanay ang aking ____.");
+                item.setDialogueTemplate("Malamig ang tapat ng aking ____ kapag nilalagnat.");
                 item.setChallengeDistractors("ulo,mata,ilong");
             }
             case "nanay" -> {
-                item.setDialogueTemplate("Si ____ ay nagluluto ng masarap na almusal.");
+                item.setDialogueTemplate("Tinulungan ko si ____ sa paglilinis ng bahay.");
                 item.setChallengeDistractors("tatay,lola,ate");
             }
             case "tatay" -> {
-                item.setDialogueTemplate("Kasama ni ____ si Kuya sa pag-aayos ng bahay.");
+                item.setDialogueTemplate("Nagluto si ____ ng masarap na ulam.");
                 item.setChallengeDistractors("nanay,lolo,kuya");
             }
             case "lola" -> {
-                item.setDialogueTemplate("Nagkukuwento si ____ ng magagandang alamat.");
+                item.setDialogueTemplate("Masaya si ____ kapag ako ay bumibisita.");
                 item.setChallengeDistractors("lolo,nanay,ate");
             }
             case "lolo" -> {
-                item.setDialogueTemplate("Mahilig magtanim ng halaman si ____ sa hardin.");
+                item.setDialogueTemplate("Nagkuwento si ____ tungkol sa lumang panahon.");
                 item.setChallengeDistractors("lola,tatay,kuya");
             }
             case "kuya" -> {
-                item.setDialogueTemplate("Tinutulungan ako ni ____ sa aking takdang-aralin.");
+                item.setDialogueTemplate("Naglalaro kami ni ____ ng bola sa labas.");
                 item.setChallengeDistractors("ate,tatay,kapatid");
             }
             case "ate" -> {
-                item.setDialogueTemplate("Si ____ ang nagbabasa ng libro para sa amin.");
+                item.setDialogueTemplate("Tinutulungan ako ni ____ magbasa ng aklat.");
                 item.setChallengeDistractors("kuya,nanay,kapatid");
             }
             case "bahay" -> {
-                item.setDialogueTemplate("Malinis at masaya ang aming ____.");
+                item.setDialogueTemplate("Malinis at maayos ang aming ____ ngayon.");
                 item.setChallengeDistractors("basa,kain,tulog");
             }
             case "kain" -> {
-                item.setDialogueTemplate("Oras na para mag-____ ng tanghalian.");
+                item.setDialogueTemplate("Tayo na sa kusina at ____ ng tanghalian.");
                 item.setChallengeDistractors("luto,tulog,linis");
             }
             case "tulog" -> {
-                item.setDialogueTemplate("Gabi na, kailangan nang matulog o mag-____.");
+                item.setDialogueTemplate("Maaga akong magigising pagkatapos ng mahabang ____.");
                 item.setChallengeDistractors("ligo,kain,laro");
             }
             case "laro" -> {
