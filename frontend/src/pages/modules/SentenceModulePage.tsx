@@ -22,7 +22,7 @@ import { scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import { createRunId } from "@/lib/runId";
 import type { DifficultyTier, ModuleProgress } from "@/types";
-import { ArrowLeft, Home, MousePointerClick, Undo2 } from "lucide-react";
+import { ArrowLeft, MousePointerClick, Undo2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SentenceTask {
@@ -34,6 +34,7 @@ interface SentenceTask {
   sentence: string;
   difficultyTier?: DifficultyTier;
 }
+
 
 const TIER_LABELS: Record<DifficultyTier, string> = {
   FOUNDATIONAL: "Foundational",
@@ -54,14 +55,62 @@ const PIN_MESSAGE = bi(
 );
 
 const CONFETTI_PIECES = [
-  { left: "8%", delay: "0ms", duration: "4.2s", color: "#FACC15", shape: "ribbon" },
-  { left: "19%", delay: "500ms", duration: "4.7s", color: "#8CC63F", shape: "circle" },
-  { left: "31%", delay: "1000ms", duration: "4.1s", color: "#F97316", shape: "ribbon" },
-  { left: "44%", delay: "300ms", duration: "5.0s", color: "#38BDF8", shape: "circle" },
-  { left: "58%", delay: "850ms", duration: "4.4s", color: "#FACC15", shape: "ribbon" },
-  { left: "71%", delay: "200ms", duration: "4.8s", color: "#A855F7", shape: "circle" },
-  { left: "83%", delay: "700ms", duration: "4.3s", color: "#8CC63F", shape: "ribbon" },
-  { left: "92%", delay: "400ms", duration: "4.9s", color: "#F97316", shape: "circle" },
+  {
+    left: "8%",
+    delay: "0ms",
+    duration: "4.2s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "19%",
+    delay: "500ms",
+    duration: "4.7s",
+    color: "#8CC63F",
+    shape: "circle",
+  },
+  {
+    left: "31%",
+    delay: "1000ms",
+    duration: "4.1s",
+    color: "#F97316",
+    shape: "ribbon",
+  },
+  {
+    left: "44%",
+    delay: "300ms",
+    duration: "5.0s",
+    color: "#38BDF8",
+    shape: "circle",
+  },
+  {
+    left: "58%",
+    delay: "850ms",
+    duration: "4.4s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "71%",
+    delay: "200ms",
+    duration: "4.8s",
+    color: "#A855F7",
+    shape: "circle",
+  },
+  {
+    left: "83%",
+    delay: "700ms",
+    duration: "4.3s",
+    color: "#8CC63F",
+    shape: "ribbon",
+  },
+  {
+    left: "92%",
+    delay: "400ms",
+    duration: "4.9s",
+    color: "#F97316",
+    shape: "circle",
+  },
 ] as const;
 
 const toTiles = (words: string[]): WordTile[] =>
@@ -108,6 +157,8 @@ export const SentenceModulePage: React.FC = () => {
   const [showTierAnnouncement, setShowTierAnnouncement] = useState(false);
   const [celebrate, setCelebrate] = useState(0);
   const [moduleAccuracy, setModuleAccuracy] = useState<number | null>(null);
+
+  const [showQuitModal, setShowQuitModal] = useState(false);
 
   const [runId] = useState(createRunId);
   const answerProgress = useAnswerProgress(TOTAL_TASKS_PER_TIER);
@@ -544,51 +595,37 @@ export const SentenceModulePage: React.FC = () => {
   // ── Reunion ending screen (PART 2 Video) ─────────────────────────────────
   if (showReunionEnding) {
     return (
-      <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center p-4">
-        <div className="relative w-full max-w-4xl bg-black rounded-3xl overflow-hidden shadow-2xl border-b-8 border-gray-200">
-          <video
-            src="/video/PART2.mp4"
-            className="w-full h-auto max-h-[80vh] object-contain"
-            playsInline
-            autoPlay
-            onEnded={() => navigate("/trail")}
-            onError={(e) => {
-              console.error("PART2 video failed to load", e);
-              e.currentTarget.style.display = "none";
-              const fallback = document.getElementById("video-fallback");
-              if (fallback) fallback.style.display = "flex";
-            }}
-          />
+      <div
+        className="min-h-screen w-full flex items-center justify-center p-2 md:p-4 bg-cover bg-center bg-no-repeat relative"
+        style={{ backgroundImage: "url('/images/module-bg/m-House.jpg')" }}
+      >
+        {/* Background Overlay (Slightly darkened to make the glass pop) */}
+        <div className="absolute inset-0 bg-black/20 z-0" />
 
-          <div
-            id="video-fallback"
-            className="hidden flex-col items-center justify-center p-8 text-center bg-white w-full h-full absolute inset-0 z-10"
-          >
-            <div className="mb-4 text-6xl" aria-hidden="true">
-              🎊
-            </div>
-            <h2 className="mb-3 font-heading text-3xl font-bold text-[#2b5c3b]">
-              Tagpuan!
-            </h2>
-            <div className="mb-4 text-5xl" aria-hidden="true">
-              👨‍👩‍👧
-            </div>
-            <p className="text-[#3f7d52] mb-6 text-sm">
-              Nagawa mo! Nakausap mo na ang iyong mga magulang sa Filipino.
-              Ipinagmamalaki ka ng iyong pamilya!
-            </p>
-            <button
-              onClick={() => navigate("/trail")}
-              className="w-full max-w-xs flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-6 py-4 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
-            >
-              <Home className="w-5 h-5" />
-              Bumalik sa Pamana Trail
-            </button>
+        {/* Glassmorphism Video Frame */}
+        <div className="relative z-10 w-full h-[calc(100vh-1rem)] md:h-[calc(100vh-2rem)] bg-white/10 backdrop-blur-2xl border border-white/30 rounded-[2rem] p-2 md:p-3 flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden">
+          {/* Inner glass reflection (top shine) */}
+          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/20 to-transparent pointer-events-none rounded-t-[2rem] z-10" />
+
+          {/* Video Container (Kept dark so the video is visible, but slightly rounded inside the glass) */}
+          <div className="w-full h-full rounded-[1.5rem] overflow-hidden shadow-2xl relative z-0">
+            <video
+              src="/video/PART2.mp4"
+              className="w-full h-full object-contain bg-black/80"
+              playsInline
+              autoPlay
+              onEnded={() => navigate("/trail")}
+              onError={(e) => {
+                console.error("PART2 video failed to load", e);
+                navigate("/trail");
+              }}
+            />
           </div>
 
+          {/* Glassmorphism Skip Button */}
           <button
             onClick={() => navigate("/trail")}
-            className="absolute bottom-4 right-4 z-20 text-white text-sm md:text-base font-black bg-black/50 hover:bg-black/80 px-4 py-1.5 md:px-5 md:py-2 rounded-full border border-white/20 transition-all shadow-lg backdrop-blur-md"
+            className="absolute bottom-6 right-6 z-20 text-white text-sm md:text-base font-black bg-white/20 hover:bg-white/30 backdrop-blur-md px-5 py-2.5 rounded-full border border-white/40 shadow-[0_4px_12px_rgba(0,0,0,0.25)] transition-all active:scale-95"
           >
             Skip ✕
           </button>
@@ -600,7 +637,7 @@ export const SentenceModulePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
-        <LoadingState message="Inihahanda ang gawain..." />
+        <LoadingState message="Preparing the task..." />
       </div>
     );
   }
@@ -634,7 +671,7 @@ export const SentenceModulePage: React.FC = () => {
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
         <div className="flex flex-col items-start gap-3 z-30">
           <button
-            onClick={() => navigate("/trail")}
+            onClick={() => setShowQuitModal(true)} // <-- CHANGE THIS LINE
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
           >
             <ArrowLeft className="w-5 h-5 stroke-[3]" />
@@ -798,7 +835,7 @@ export const SentenceModulePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Submit Button */}
+                        {/* Submit Button */}
             <div className="shrink-0 flex w-full lg:w-32">
               {feedback === "incorrect" ? (
                 <button
@@ -829,7 +866,58 @@ export const SentenceModulePage: React.FC = () => {
             </div>
           </div>
         </div>
-      </div>
+      </div> {/* This closes "Main Game Content" */}
+
+      {/* QUIT MODAL */}
+      {showQuitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-[#FFFDF7] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-4 border-[#E6C89C] border-b-8 border-b-[#C9A472] animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-6">
+              {/* Dynamic Character Image */}
+              <div className="w-24 h-24 bg-amber-200 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg overflow-hidden">
+                {user?.gender ? (
+                  <img
+                    src={
+                      user.gender === "Babae"
+                        ? "/images/Liway-S.png"
+                        : "/images/Lino-S.png"
+                    }
+                    alt={user.gender === "Babae" ? "Liway" : "Lino"}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Star className="w-10 h-10 fill-amber-500 text-amber-800 stroke-[2.5]" />
+                )}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#2b5c3b] mb-2">
+                Quit Lesson?
+              </h2>
+              <div className="bg-[#F6EBD7] rounded-2xl p-3.5 border-2 border-[#E4CFAF]">
+                <p className="text-[#3A2718] font-bold text-sm md:text-base leading-snug">
+                  Your progress in this current task will be lost.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-[#5C3A21] bg-[#EFE3CE] hover:bg-[#E5D3B3] border-2 border-[#D4BC96] border-b-4 border-b-[#B89B6E] active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-sm cursor-pointer text-sm md:text-base"
+              >
+                Keep Playing
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/trail")}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-white bg-orange-500 hover:bg-orange-600 border-2 border-orange-300 border-b-4 border-b-orange-700 active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-md cursor-pointer text-sm md:text-base"
+              >
+                Quit to Trail
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

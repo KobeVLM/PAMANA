@@ -13,7 +13,7 @@ export interface LoadingStateProps extends React.HTMLAttributes<HTMLDivElement> 
  * Accessible loading indicator. Communicates busy state to assistive tech.
  */
 export function LoadingState({
-  message = "Naglo-load...",
+  message = "Loading...",
   skeletonRows,
   className,
   ...props

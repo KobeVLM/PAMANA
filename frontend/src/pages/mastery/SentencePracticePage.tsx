@@ -24,7 +24,13 @@ import { STRINGS, bi } from "@/lib/i18n";
 import { scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import type { ModuleProgress } from "@/types";
-import { ArrowLeft, ChevronRight, MousePointerClick, Undo2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  MousePointerClick,
+  Undo2,
+  Star,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface SentenceTask {
@@ -38,16 +44,16 @@ export interface SentenceTask {
 
 const NPC_LINE = bi(
   "Ayusin ang mga salita upang bumuo ng tamang pangungusap! Maaari mong i-drag o i-click ang mga salita para pagpalitin ang ayos.",
-  "Arrange the words to form the correct sentence! You can drag or click the words to swap their order."
+  "Arrange the words to form the correct sentence! You can drag or click the words to swap their order.",
 );
 const NPC_AUDIO = "/static/assets/audio/npc/lolo_mod4_intro_tier1.mp3";
 const GESTURE_LABEL = bi(
   "Pindutin ang dalawang salita para pagpalitin",
-  "Tap two words to swap their order"
+  "Tap two words to swap their order",
 );
 const PIN_MESSAGE = bi(
   "Isang salita ang naitama na. Ayusin ang iba pang salita!",
-  "One word is now in place. Arrange the other words!"
+  "One word is now in place. Arrange the other words!",
 );
 const MAX_ROUNDS = 3;
 
@@ -59,22 +65,85 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const CONFETTI_PIECES = [
-  { left: "6%", delay: "0ms", duration: "4.2s", color: "#FACC15", shape: "ribbon" },
-  { left: "14%", delay: "600ms", duration: "4.8s", color: "#8CC63F", shape: "circle" },
-  { left: "23%", delay: "1200ms", duration: "4.0s", color: "#F97316", shape: "ribbon" },
-  { left: "32%", delay: "300ms", duration: "5.1s", color: "#38BDF8", shape: "circle" },
-  { left: "43%", delay: "900ms", duration: "4.5s", color: "#FACC15", shape: "ribbon" },
-  { left: "55%", delay: "200ms", duration: "4.9s", color: "#A855F7", shape: "circle" },
-  { left: "66%", delay: "1100ms", duration: "4.3s", color: "#8CC63F", shape: "ribbon" },
-  { left: "76%", delay: "450ms", duration: "4.7s", color: "#F97316", shape: "circle" },
-  { left: "85%", delay: "800ms", duration: "4.1s", color: "#38BDF8", shape: "ribbon" },
-  { left: "93%", delay: "150ms", duration: "5.0s", color: "#FACC15", shape: "circle" },
+  {
+    left: "6%",
+    delay: "0ms",
+    duration: "4.2s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "14%",
+    delay: "600ms",
+    duration: "4.8s",
+    color: "#8CC63F",
+    shape: "circle",
+  },
+  {
+    left: "23%",
+    delay: "1200ms",
+    duration: "4.0s",
+    color: "#F97316",
+    shape: "ribbon",
+  },
+  {
+    left: "32%",
+    delay: "300ms",
+    duration: "5.1s",
+    color: "#38BDF8",
+    shape: "circle",
+  },
+  {
+    left: "43%",
+    delay: "900ms",
+    duration: "4.5s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "55%",
+    delay: "200ms",
+    duration: "4.9s",
+    color: "#A855F7",
+    shape: "circle",
+  },
+  {
+    left: "66%",
+    delay: "1100ms",
+    duration: "4.3s",
+    color: "#8CC63F",
+    shape: "ribbon",
+  },
+  {
+    left: "76%",
+    delay: "450ms",
+    duration: "4.7s",
+    color: "#F97316",
+    shape: "circle",
+  },
+  {
+    left: "85%",
+    delay: "800ms",
+    duration: "4.1s",
+    color: "#38BDF8",
+    shape: "ribbon",
+  },
+  {
+    left: "93%",
+    delay: "150ms",
+    duration: "5.0s",
+    color: "#FACC15",
+    shape: "circle",
+  },
 ] as const;
 
 const toTiles = (words: string[]): WordTile[] =>
   words.map((word, index) => ({ id: `word-${index}-${word}`, word }));
 
-const prepareScrambled = (words: string[], correctOrder: string[]): string[] => {
+const prepareScrambled = (
+  words: string[],
+  correctOrder: string[],
+): string[] => {
   const scrambled = [...words];
   if (scrambled.length <= 1) return scrambled;
 
@@ -94,7 +163,9 @@ export const SentencePracticePage: React.FC = () => {
   const [isComplete, setIsComplete] = useState(false);
   const [arranged, setArranged] = useState<WordTile[]>([]);
   const [initialScrambled, setInitialScrambled] = useState<WordTile[]>([]);
-  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(null);
+  const [selectedSwapIndex, setSelectedSwapIndex] = useState<number | null>(
+    null,
+  );
   const [submitted, setSubmitted] = useState(false);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [introPlayed, setIntroPlayed] = useState(false);
@@ -116,6 +187,7 @@ export const SentencePracticePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [isNoTasks, setIsNoTasks] = useState(false);
+  const [showQuitModal, setShowQuitModal] = useState(false);
 
   useScrollToTop(String(round));
 
@@ -130,7 +202,9 @@ export const SentencePracticePage: React.FC = () => {
   const checkPrerequisite = useCallback(async () => {
     if (!user?.id) return { allowed: false };
     const res = await api.get(`/modules/progress/${user.id}`);
-    const mod = (res.data as ModuleProgress[]).find((p) => p.moduleNumber === 4);
+    const mod = (res.data as ModuleProgress[]).find(
+      (p) => p.moduleNumber === 4,
+    );
     return { allowed: Boolean(mod?.isComplete) };
   }, [user?.id]);
 
@@ -221,7 +295,7 @@ export const SentencePracticePage: React.FC = () => {
       next.splice(target, 0, pinned);
       setArranged(next);
     },
-    [lockedTileId, lockedIndex]
+    [lockedTileId, lockedIndex],
   );
 
   const playVictorySound = useCallback(() => {
@@ -273,7 +347,7 @@ export const SentencePracticePage: React.FC = () => {
         return null;
       });
     },
-    [submitted, showGesture, lockedIndex]
+    [submitted, showGesture, lockedIndex],
   );
 
   const handleResetOrder = () => {
@@ -371,13 +445,13 @@ export const SentencePracticePage: React.FC = () => {
 
   const arrangedSentence = useMemo(
     () => arranged.map((i) => i.word).join(" "),
-    [arranged]
+    [arranged],
   );
 
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
-        <LoadingState message="Inihahanda ang gawain..." />
+        <LoadingState message="Preparing the task..." />
       </div>
     );
   }
@@ -423,7 +497,7 @@ export const SentencePracticePage: React.FC = () => {
                 "celebration-confetti absolute -top-6 opacity-90",
                 piece.shape === "circle"
                   ? "h-3 w-3 rounded-full"
-                  : "h-4 w-2 rounded-[2px]"
+                  : "h-4 w-2 rounded-[2px]",
               )}
               style={{
                 left: piece.left,
@@ -600,16 +674,15 @@ export const SentencePracticePage: React.FC = () => {
         data-decorative
         className="absolute inset-0 bg-black/15 z-0 pointer-events-none"
       />
-
       {/* Top Bar: title centred, controls left, HUD upper right. */}
       <div className="relative w-full z-20 flex justify-between items-start px-4 pt-3 pb-1 md:px-6 md:pt-4 md:pb-2 min-h-[90px] md:min-h-[116px]">
         <div className="flex flex-col items-start gap-2.5 z-30">
           <button
-            onClick={() => navigate("/home")}
+            onClick={() => setShowQuitModal(true)} // <-- CHANGE THIS LINE
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
           >
             <ArrowLeft className="w-5 h-5 stroke-[3]" />
-            Bumalik
+            Home
           </button>
           <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
         </div>
@@ -652,7 +725,6 @@ export const SentencePracticePage: React.FC = () => {
           <PracticeModeBadge />
         </div>
       </div>
-
       {/* Sub-level Steps are decorative in Focus View; the HUD stays visible. */}
       <div data-decorative>
         <PracticeStepRail
@@ -668,7 +740,6 @@ export const SentencePracticePage: React.FC = () => {
           }))}
         />
       </div>
-
       {/* Main Game Content */}
       <div className="flex-1 min-h-0 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 z-10 gap-2 md:gap-2.5">
         {/* NPC Dialogue */}
@@ -759,17 +830,17 @@ export const SentencePracticePage: React.FC = () => {
                 onClick={handleSubmit}
                 disabled={arranged.length === 0 || showGesture}
                 className={cn(
-                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-6 rounded-xl border-b-[4px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap"
+                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-[#43A047] hover:bg-[#2E7D32] disabled:opacity-50 text-white font-black px-6 rounded-xl border-b-[4px] border-[#1B5E20] active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap",
                 )}
               >
-                Isumite
+                Submit
               </button>
             ) : isCorrect ? (
               <button
                 type="button"
                 onClick={handleNext}
                 className={cn(
-                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap"
+                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap",
                 )}
               >
                 {round >= MAX_ROUNDS ? "Tapusin" : "Susunod"}
@@ -780,10 +851,10 @@ export const SentencePracticePage: React.FC = () => {
                 type="button"
                 onClick={handleRetry}
                 className={cn(
-                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap"
+                  "shrink-0 h-12 sm:h-auto flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 rounded-xl border-b-[4px] border-amber-600 active:border-b-0 active:translate-y-1 transition-all shadow-md text-base whitespace-nowrap",
                 )}
               >
-                Subukan Ulit
+                Try Again
                 <Undo2 className="w-5 h-5 stroke-[3]" />
               </button>
             )}
@@ -823,7 +894,58 @@ export const SentencePracticePage: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
+      </div>{" "}
+      {/* This closes the Main Game Content div */}
+      {/* QUIT MODAL */}
+      {showQuitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-[#FFFDF7] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-4 border-[#E6C89C] border-b-8 border-b-[#C9A472] animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-6">
+              {/* Dynamic Character Image */}
+              <div className="w-24 h-24 bg-amber-200 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg overflow-hidden">
+                {user?.gender ? (
+                  <img
+                    src={
+                      user.gender === "Babae"
+                        ? "/images/Liway-S.png"
+                        : "/images/Lino-S.png"
+                    }
+                    alt={user.gender === "Babae" ? "Liway" : "Lino"}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Star className="w-10 h-10 fill-amber-500 text-amber-800 stroke-[2.5]" />
+                )}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#2b5c3b] mb-2">
+                Quit Practice?
+              </h2>
+              <div className="bg-[#F6EBD7] rounded-2xl p-3.5 border-2 border-[#E4CFAF]">
+                <p className="text-[#3A2718] font-bold text-sm md:text-base leading-snug">
+                  Your progress in this round won't be saved.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-[#5C3A21] bg-[#EFE3CE] hover:bg-[#E5D3B3] border-2 border-[#D4BC96] border-b-4 border-b-[#B89B6E] active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-sm cursor-pointer text-sm md:text-base"
+              >
+                Keep Playing
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/home")}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-white bg-orange-500 hover:bg-orange-600 border-2 border-orange-300 border-b-4 border-b-orange-700 active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-md cursor-pointer text-sm md:text-base"
+              >
+                Quit to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

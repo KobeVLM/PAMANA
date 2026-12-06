@@ -25,7 +25,7 @@ import { bi } from "@/lib/i18n";
 import { fadedDistractorId, scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import type { ModuleProgress } from "@/types";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import bgmAudioFile from "@/components/music/ig-bgmusic.mp3";
 
@@ -58,12 +58,12 @@ interface MatchOptionDto {
 
 const NPC_LINE = bi(
   "Kilalanin! Alin ang larawan ng narinig na salita?",
-  "Identify! Which picture shows the word you heard?"
+  "Identify! Which picture shows the word you heard?",
 );
 const NPC_AUDIO = "/static/assets/audio/npc/lolo_mod3_kilalanin.mp3";
 const GESTURE_LABEL = bi(
   "Pindutin ang larawan ng narinig na salita",
-  "Tap the picture of the word you heard"
+  "Tap the picture of the word you heard",
 );
 const ROUND_TOTAL = 5;
 const STEP_LABELS: Record<string, string> = {
@@ -79,16 +79,76 @@ const DOMAIN_LABELS: Record<string, string> = {
 };
 
 const CONFETTI_PIECES = [
-  { left: "6%", delay: "0ms", duration: "4.2s", color: "#FACC15", shape: "ribbon" },
-  { left: "14%", delay: "600ms", duration: "4.8s", color: "#8CC63F", shape: "circle" },
-  { left: "23%", delay: "1200ms", duration: "4.0s", color: "#F97316", shape: "ribbon" },
-  { left: "32%", delay: "300ms", duration: "5.1s", color: "#38BDF8", shape: "circle" },
-  { left: "43%", delay: "900ms", duration: "4.5s", color: "#FACC15", shape: "ribbon" },
-  { left: "55%", delay: "200ms", duration: "4.9s", color: "#A855F7", shape: "circle" },
-  { left: "66%", delay: "1100ms", duration: "4.3s", color: "#8CC63F", shape: "ribbon" },
-  { left: "76%", delay: "450ms", duration: "4.7s", color: "#F97316", shape: "circle" },
-  { left: "85%", delay: "800ms", duration: "4.1s", color: "#38BDF8", shape: "ribbon" },
-  { left: "93%", delay: "150ms", duration: "5.0s", color: "#FACC15", shape: "circle" },
+  {
+    left: "6%",
+    delay: "0ms",
+    duration: "4.2s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "14%",
+    delay: "600ms",
+    duration: "4.8s",
+    color: "#8CC63F",
+    shape: "circle",
+  },
+  {
+    left: "23%",
+    delay: "1200ms",
+    duration: "4.0s",
+    color: "#F97316",
+    shape: "ribbon",
+  },
+  {
+    left: "32%",
+    delay: "300ms",
+    duration: "5.1s",
+    color: "#38BDF8",
+    shape: "circle",
+  },
+  {
+    left: "43%",
+    delay: "900ms",
+    duration: "4.5s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "55%",
+    delay: "200ms",
+    duration: "4.9s",
+    color: "#A855F7",
+    shape: "circle",
+  },
+  {
+    left: "66%",
+    delay: "1100ms",
+    duration: "4.3s",
+    color: "#8CC63F",
+    shape: "ribbon",
+  },
+  {
+    left: "76%",
+    delay: "450ms",
+    duration: "4.7s",
+    color: "#F97316",
+    shape: "circle",
+  },
+  {
+    left: "85%",
+    delay: "800ms",
+    duration: "4.1s",
+    color: "#38BDF8",
+    shape: "ribbon",
+  },
+  {
+    left: "93%",
+    delay: "150ms",
+    duration: "5.0s",
+    color: "#FACC15",
+    shape: "circle",
+  },
 ] as const;
 
 const pickRoundWords = (words: VocabWord[]): VocabWord[] => {
@@ -107,10 +167,14 @@ export const ImagePracticePage: React.FC = () => {
   const [isComplete, setIsComplete] = useState(false);
 
   const [currentWord, setCurrentWord] = useState<VocabWord | null>(null);
-  const [options, setOptions] = useState<{ id: string; label: string; imageUrl?: string }[]>([]);
+  const [options, setOptions] = useState<
+    { id: string; label: string; imageUrl?: string }[]
+  >([]);
   const [correctId, setCorrectId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<"correct" | "incorrect" | null>(null);
+  const [feedback, setFeedback] = useState<"correct" | "incorrect" | null>(
+    null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [celebrate, setCelebrate] = useState(0);
 
@@ -118,6 +182,7 @@ export const ImagePracticePage: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
+  const [showQuitModal, setShowQuitModal] = useState(false);
 
   // NPC Audio Flow
   const [npcIntroDone, setNpcIntroDone] = useState(false);
@@ -174,7 +239,10 @@ export const ImagePracticePage: React.FC = () => {
     return () => {
       audio.pause();
       document.removeEventListener("click", handleInteraction);
-      window.removeEventListener("pamana_settings_changed", handleSettingsChange);
+      window.removeEventListener(
+        "pamana_settings_changed",
+        handleSettingsChange,
+      );
       if (bgmDuckTimerRef.current) clearTimeout(bgmDuckTimerRef.current);
     };
   }, []);
@@ -196,7 +264,9 @@ export const ImagePracticePage: React.FC = () => {
   }, [isComplete]);
 
   useEffect(() => {
-    return () => { stopAudio(); };
+    return () => {
+      stopAudio();
+    };
   }, [stopAudio]);
   // --------------------------------
 
@@ -206,13 +276,16 @@ export const ImagePracticePage: React.FC = () => {
   const checkPrerequisite = useCallback(async () => {
     if (!user?.id) return { allowed: false };
     const res = await api.get(`/modules/progress/${user.id}`);
-    const mod = (res.data as ModuleProgress[]).find((p) => p.moduleNumber === 3);
+    const mod = (res.data as ModuleProgress[]).find(
+      (p) => p.moduleNumber === 3,
+    );
     return { allowed: Boolean(mod?.isComplete) };
   }, [user?.id]);
 
   const loadVocabulary = useCallback(async () => {
     const res = await api.get("/vocabulary/all");
-    if (!Array.isArray(res.data)) throw new Error("Malformed vocabulary response");
+    if (!Array.isArray(res.data))
+      throw new Error("Malformed vocabulary response");
     return (res.data as VocabularyItemDto[]).map((item) => ({
       wordId: String(item.wordId ?? item.id),
       word: item.word,
@@ -255,15 +328,23 @@ export const ImagePracticePage: React.FC = () => {
   const loadOptions = useCallback(async () => {
     if (!currentWord) return;
     try {
-      const res = await api.get(`/vocabulary/match/${currentWord.wordId}?step=kilalanin`);
+      const res = await api.get(
+        `/vocabulary/match/${currentWord.wordId}?step=kilalanin`,
+      );
       const opts = res.data?.options as MatchOptionDto[] | undefined;
       if (Array.isArray(opts)) {
-        setOptions(opts.map((o) => ({
-          id: String(o.wordId ?? o.id),
-          label: o.word ?? o.label ?? "",
-          imageUrl: o.imageUrl,
-        })));
-        setCorrectId(String(res.data?.correctId ?? res.data?.targetWordId ?? currentWord.wordId));
+        setOptions(
+          opts.map((o) => ({
+            id: String(o.wordId ?? o.id),
+            label: o.word ?? o.label ?? "",
+            imageUrl: o.imageUrl,
+          })),
+        );
+        setCorrectId(
+          String(
+            res.data?.correctId ?? res.data?.targetWordId ?? currentWord.wordId,
+          ),
+        );
       }
     } catch {
       toast.error("Hindi ma-load ang mga opsyon.");
@@ -315,7 +396,8 @@ export const ImagePracticePage: React.FC = () => {
 
   const submitAnswer = useCallback(
     async (optionId: string, guided = false) => {
-      if (!currentWord || !correctId || (selectedId && !guided) || isSubmitting) return;
+      if (!currentWord || !correctId || (selectedId && !guided) || isSubmitting)
+        return;
 
       duckBGM(2000);
       // Guided confirmation after stage 3 counts as a solved item; the wrong
@@ -351,12 +433,23 @@ export const ImagePracticePage: React.FC = () => {
         }
       }, 500);
     },
-    [currentWord, correctId, selectedId, isSubmitting, attempts, advance, playTarget, playWrong, duckBGM, recordAnswer]
+    [
+      currentWord,
+      correctId,
+      selectedId,
+      isSubmitting,
+      attempts,
+      advance,
+      playTarget,
+      playWrong,
+      duckBGM,
+      recordAnswer,
+    ],
   );
 
   const handleSelect = useCallback(
     (optionId: string) => submitAnswer(optionId),
-    [submitAnswer]
+    [submitAnswer],
   );
 
   const handleGuidedConfirm = useCallback(() => {
@@ -380,7 +473,7 @@ export const ImagePracticePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
-        <LoadingState message="Inihahanda ang pagsasanay..." />
+        <LoadingState message="Preparing practice..." />
       </div>
     );
   }
@@ -414,7 +507,7 @@ export const ImagePracticePage: React.FC = () => {
                 "celebration-confetti absolute -top-6 opacity-90",
                 piece.shape === "circle"
                   ? "h-3 w-3 rounded-full"
-                  : "h-4 w-2 rounded-[2px]"
+                  : "h-4 w-2 rounded-[2px]",
               )}
               style={{
                 left: piece.left,
@@ -590,22 +683,28 @@ export const ImagePracticePage: React.FC = () => {
       className="relative h-screen w-full bg-cover bg-center flex flex-col font-sans overflow-hidden"
       style={{ backgroundImage: "url('/images/module-bg/m-Kitchen.jpg')" }}
     >
-      <div data-decorative className="absolute inset-0 bg-black/10 z-0 pointer-events-none" />
+      <div
+        data-decorative
+        className="absolute inset-0 bg-black/10 z-0 pointer-events-none"
+      />
 
       {/* Top Bar: title centred, controls left, HUD upper right. */}
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
         <div className="flex flex-col items-start gap-3 z-30">
           <button
-            onClick={() => navigate("/home")}
+            onClick={() => setShowQuitModal(true)} // <-- CHANGE THIS LINE
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
           >
             <ArrowLeft className="w-5 h-5 stroke-[3]" />
-            Bumalik
+            Home
           </button>
           <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
         </div>
 
-        <div data-decorative className="absolute left-1/2 -translate-x-1/2 top-0 md:top-2 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight">
+        <div
+          data-decorative
+          className="absolute left-1/2 -translate-x-1/2 top-0 md:top-2 pointer-events-none z-20 flex flex-col items-center justify-center w-full leading-tight"
+        >
           <h1
             className="text-3xl md:text-5xl lg:text-6xl font-black text-center tracking-wide"
             style={{
@@ -646,14 +745,18 @@ export const ImagePracticePage: React.FC = () => {
           className="mt-1 md:mt-2"
           steps={steps.map((step, idx) => ({
             label: STEP_LABELS[step].split(". ")[1],
-            state: idx === currentStepIndex ? "current" : idx < currentStepIndex ? "done" : "pending",
+            state:
+              idx === currentStepIndex
+                ? "current"
+                : idx < currentStepIndex
+                  ? "done"
+                  : "pending",
           }))}
         />
       </div>
 
       {/* Main Game Content */}
       <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-3 mt-1 md:mt-2 z-10 gap-2 md:gap-3">
-
         {/* NPC Dialogue */}
         <div className="w-full flex justify-center z-30 mb-4 md:mb-6">
           <NPCDialogue
@@ -675,7 +778,6 @@ export const ImagePracticePage: React.FC = () => {
           style={{ backgroundImage: "url('/images/module-bg/m3_w.png')" }}
         >
           <div className="relative z-10 w-full flex items-center justify-center h-full">
-
             {/* Domain Badge */}
             <div className="absolute -top-2 -left-2 md:-top-4 md:-left-4 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full border-2 border-[#a4cba9] shadow-md z-20">
               <span className="text-xs font-bold text-[#2d5e3e] uppercase tracking-wide">
@@ -741,7 +843,7 @@ export const ImagePracticePage: React.FC = () => {
                   }
                   className={cn(
                     "relative aspect-square flex items-center justify-center bg-contain bg-center bg-no-repeat transition-transform hover:scale-105 active:scale-95 disabled:hover:scale-100 outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-[20%] overflow-hidden drop-shadow-md",
-                    isFaded && "opacity-25 grayscale"
+                    isFaded && "opacity-25 grayscale",
                   )}
                   style={{ backgroundImage: `url(${bgImg})` }}
                 >
@@ -754,7 +856,8 @@ export const ImagePracticePage: React.FC = () => {
                         className="w-full h-full object-cover rounded-[15%] drop-shadow-md"
                         onError={(e) => {
                           e.currentTarget.style.display = "none";
-                          const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                          const fallback = e.currentTarget
+                            .nextElementSibling as HTMLElement;
                           if (fallback) fallback.style.display = "block";
                         }}
                       />
@@ -818,6 +921,62 @@ export const ImagePracticePage: React.FC = () => {
           )}
         </div>
       </div>
+
+            {/* QUIT MODAL */}
+      {showQuitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-[#FFFDF7] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-4 border-[#E6C89C] border-b-8 border-b-[#C9A472] animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-6">
+              {/* Dynamic Character Image */}
+              <div className="w-24 h-24 bg-amber-200 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg overflow-hidden">
+                {user?.gender ? (
+                  <img
+                    src={
+                      user.gender === "Babae"
+                        ? "/images/Liway-S.png"
+                        : "/images/Lino-S.png"
+                    }
+                    alt={user.gender === "Babae" ? "Liway" : "Lino"}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Star className="w-10 h-10 fill-amber-500 text-amber-800 stroke-[2.5]" />
+                )}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#2b5c3b] mb-2">
+                Quit Practice?
+              </h2>
+              <div className="bg-[#F6EBD7] rounded-2xl p-3.5 border-2 border-[#E4CFAF]">
+                <p className="text-[#3A2718] font-bold text-sm md:text-base leading-snug">
+                  Your progress in this round won't be saved.
+                </p>
+              </div>
+            </div>
+            
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-[#5C3A21] bg-[#EFE3CE] hover:bg-[#E5D3B3] border-2 border-[#D4BC96] border-b-4 border-b-[#B89B6E] active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-sm cursor-pointer text-sm md:text-base"
+              >
+                Keep Playing
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuitModal(false);
+                  navigate("/home");
+                }}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-white bg-orange-500 hover:bg-orange-600 border-2 border-orange-300 border-b-4 border-b-orange-700 active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-md cursor-pointer text-sm md:text-base"
+              >
+                Quit to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

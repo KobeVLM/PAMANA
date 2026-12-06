@@ -4,17 +4,17 @@ import { LoadingState } from "./LoadingState"
 
 describe("LoadingState", () => {
   it("exposes a polite status region with the message", () => {
-    render(<LoadingState message="Naglo-load ng aralin..." />)
+    render(<LoadingState message="Loading lesson..." />)
     const status = screen.getByRole("status")
     expect(status).toHaveAttribute("aria-live", "polite")
-    expect(status).toHaveTextContent("Naglo-load ng aralin...")
+    expect(status).toHaveTextContent("Loading lesson...")
   })
 
   it("renders skeleton rows when requested", () => {
     const { container } = render(
-      <LoadingState message="Naglo-load..." skeletonRows={3} />
+      <LoadingState message="Loading..." skeletonRows={3} />
     )
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3)
-    expect(screen.getByRole("status")).toHaveTextContent("Naglo-load...")
+    expect(screen.getByRole("status")).toHaveTextContent("Loading...")
   })
 })

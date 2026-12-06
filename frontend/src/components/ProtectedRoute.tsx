@@ -21,7 +21,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
       <div className="min-h-screen flex items-center justify-center bg-pamana-cream">
         <div className="flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-pamana-green border-t-transparent rounded-full animate-spin" />
-          <p className="text-pamana-warm font-heading font-bold text-lg">Naglo-load...</p>
+          <p className="text-pamana-warm font-heading font-bold text-lg">Loading...</p>
         </div>
       </div>
     )

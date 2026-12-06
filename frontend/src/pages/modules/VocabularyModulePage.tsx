@@ -26,9 +26,9 @@ import { fadedDistractorId, scaffoldStage } from "@/lib/scaffolding";
 import api from "@/lib/api";
 import { createRunId } from "@/lib/runId";
 import type { DifficultyTier, ModuleProgress } from "@/types";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import bgmAudioFile from "@/components/music/ig-bgmusic.mp3";
+import { ArrowLeft, ArrowRight, Star } from "lucide-react";
 
 type SpiralStep = "pakinggan" | "kilalanin" | "basahin" | "gamitin";
 
@@ -109,16 +109,76 @@ const SPIRAL_STEPS: SpiralStep[] = [
 ];
 
 const CONFETTI_PIECES = [
-  { left: "6%", delay: "0ms", duration: "4.2s", color: "#FACC15", shape: "ribbon" },
-  { left: "14%", delay: "600ms", duration: "4.8s", color: "#8CC63F", shape: "circle" },
-  { left: "23%", delay: "1200ms", duration: "4.0s", color: "#F97316", shape: "ribbon" },
-  { left: "32%", delay: "300ms", duration: "5.1s", color: "#38BDF8", shape: "circle" },
-  { left: "43%", delay: "900ms", duration: "4.5s", color: "#FACC15", shape: "ribbon" },
-  { left: "55%", delay: "200ms", duration: "4.9s", color: "#A855F7", shape: "circle" },
-  { left: "66%", delay: "1100ms", duration: "4.3s", color: "#8CC63F", shape: "ribbon" },
-  { left: "76%", delay: "450ms", duration: "4.7s", color: "#F97316", shape: "circle" },
-  { left: "85%", delay: "800ms", duration: "4.1s", color: "#38BDF8", shape: "ribbon" },
-  { left: "93%", delay: "150ms", duration: "5.0s", color: "#FACC15", shape: "circle" },
+  {
+    left: "6%",
+    delay: "0ms",
+    duration: "4.2s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "14%",
+    delay: "600ms",
+    duration: "4.8s",
+    color: "#8CC63F",
+    shape: "circle",
+  },
+  {
+    left: "23%",
+    delay: "1200ms",
+    duration: "4.0s",
+    color: "#F97316",
+    shape: "ribbon",
+  },
+  {
+    left: "32%",
+    delay: "300ms",
+    duration: "5.1s",
+    color: "#38BDF8",
+    shape: "circle",
+  },
+  {
+    left: "43%",
+    delay: "900ms",
+    duration: "4.5s",
+    color: "#FACC15",
+    shape: "ribbon",
+  },
+  {
+    left: "55%",
+    delay: "200ms",
+    duration: "4.9s",
+    color: "#A855F7",
+    shape: "circle",
+  },
+  {
+    left: "66%",
+    delay: "1100ms",
+    duration: "4.3s",
+    color: "#8CC63F",
+    shape: "ribbon",
+  },
+  {
+    left: "76%",
+    delay: "450ms",
+    duration: "4.7s",
+    color: "#F97316",
+    shape: "circle",
+  },
+  {
+    left: "85%",
+    delay: "800ms",
+    duration: "4.1s",
+    color: "#38BDF8",
+    shape: "ribbon",
+  },
+  {
+    left: "93%",
+    delay: "150ms",
+    duration: "5.0s",
+    color: "#FACC15",
+    shape: "circle",
+  },
 ] as const;
 
 export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
@@ -146,6 +206,8 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
   const [wordComplete, setWordComplete] = useState(false);
   const [moduleComplete, setModuleComplete] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [showQuitModal, setShowQuitModal] = useState(false);
+
   const totalWords = moduleNumber === 2 ? 10 : 9;
   // pakinggan is listen-only; the other three spiral steps are scored.
   const scoredItemsPerWord = 3;
@@ -904,7 +966,7 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
-        <LoadingState message="Naglo-load ng salita..." />
+        <LoadingState message="Loading..." />
       </div>
     );
   }
@@ -937,12 +999,11 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
         data-decorative
         className="absolute inset-0 bg-black/10 z-0 pointer-events-none"
       />
-
       {/* Top Bar: title centred, controls left, HUD upper right. */}
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
         <div className="flex flex-col items-start gap-3 z-30">
           <button
-            onClick={() => navigate("/trail")}
+            onClick={() => setShowQuitModal(true)} // <-- CHANGE THIS LINE
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
           >
             <ArrowLeft className="w-5 h-5 stroke-[3]" />
@@ -995,7 +1056,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           )}
         </div>
       </div>
-
       {/* Decorative in Focus View; the progress pill above still shows progress. */}
       <div data-decorative>
         <PracticeStepRail
@@ -1012,7 +1072,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
           }))}
         />
       </div>
-
       <div className="flex-1 relative flex flex-col items-center justify-center w-full max-w-4xl mx-auto px-4 pb-4 mt-2 md:mt-3 z-10 gap-3 md:gap-5">
         <div className="w-full flex justify-center z-30 mb-6 md:mb-8">
           <NPCDialogue
@@ -1025,7 +1084,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             moduleNumber={moduleNumber}
           />
         </div>
-
         <div
           className="relative w-full max-w-2xl bg-cover bg-center bg-no-repeat rounded-3xl p-6 shadow-2xl flex flex-col items-center min-h-[160px] justify-center border-b-[8px] border-[#5c2e16]"
           style={{
@@ -1133,7 +1191,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             )}
           </div>
         </div>
-
         {currentStep === "pakinggan" && (
           <div className="relative w-full flex justify-center mt-2 z-20">
             {showGesture && (
@@ -1154,7 +1211,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             </button>
           </div>
         )}
-
         <div className="relative w-full max-w-2xl px-4 md:px-0 mt-2">
           {!optionsLoading &&
             !optionsError &&
@@ -1164,11 +1220,11 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             )}
           {optionsLoading ? (
             <div className="text-white font-bold text-center animate-pulse">
-              Inihahanda ang mga opsyon...
+              Loading options...
             </div>
           ) : optionsError ? (
             <div className="text-red-400 font-bold text-center bg-black/50 p-4 rounded-xl">
-              Hindi ma-load ang mga opsyon.
+              Error loading options. Please try again.
             </div>
           ) : (
             currentStep !== "pakinggan" && (
@@ -1243,7 +1299,6 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
             )
           )}
         </div>
-
         {/* Feedback Area: stage-based guidance instead of a generic retry */}
         <div className="fixed left-4 bottom-10 z-50 flex w-fit max-w-[92vw] flex-col items-start gap-3 md:left-8 md:bottom-16 md:max-w-[600px]">
           {feedback === "correct" && (
@@ -1282,8 +1337,60 @@ export const VocabularyModulePage: React.FC<Props> = ({ moduleNumber }) => {
               </div>
             </div>
           )}
+        </div>{" "}
+        {/* This closes the Feedback Area */}
+      </div>{" "}
+      {/* This closes the flex-1 Main Content wrapper */}
+      {/* QUIT MODAL */}
+      {showQuitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-[#FFFDF7] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-4 border-[#E6C89C] border-b-8 border-b-[#C9A472] animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-6">
+              {/* Dynamic Character Image */}
+              <div className="w-24 h-24 bg-amber-200 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg overflow-hidden">
+                {user?.gender ? (
+                  <img
+                    src={
+                      user.gender === "Babae"
+                        ? "/images/Liway-S.png"
+                        : "/images/Lino-S.png"
+                    }
+                    alt={user.gender === "Babae" ? "Liway" : "Lino"}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Star className="w-10 h-10 fill-amber-500 text-amber-800 stroke-[2.5]" />
+                )}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#2b5c3b] mb-2">
+                Quit Lesson?
+              </h2>
+              <div className="bg-[#F6EBD7] rounded-2xl p-3.5 border-2 border-[#E4CFAF]">
+                <p className="text-[#3A2718] font-bold text-sm md:text-base leading-snug">
+                  Your progress in this current task will be lost.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-[#5C3A21] bg-[#EFE3CE] hover:bg-[#E5D3B3] border-2 border-[#D4BC96] border-b-4 border-b-[#B89B6E] active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-sm cursor-pointer text-sm md:text-base"
+              >
+                Keep Playing
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/trail")}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-white bg-orange-500 hover:bg-orange-600 border-2 border-orange-300 border-b-4 border-b-orange-700 active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-md cursor-pointer text-sm md:text-base"
+              >
+                Quit to Trail
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

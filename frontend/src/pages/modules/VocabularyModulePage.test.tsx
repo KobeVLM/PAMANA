@@ -140,7 +140,7 @@ describe("VocabularyModulePage", () => {
     await screen.findByText(/Ang aking/i, {}, { timeout: 3000 })
     // Ensure gamitin options have loaded
     await waitFor(() => {
-      expect(screen.queryByText("Inihahanda ang mga opsyon...")).not.toBeInTheDocument()
+      expect(screen.queryByText("Preparing the task...")).not.toBeInTheDocument()
       expect(screen.getByRole("button", { name: "kamay" })).toBeInTheDocument()
     })
 
@@ -194,7 +194,7 @@ describe("VocabularyModulePage", () => {
     // Wait for step transition to gamitin
     await screen.findByText(/Ang aking/i, {}, { timeout: 3000 })
     await waitFor(() => {
-      expect(screen.queryByText("Inihahanda ang mga opsyon...")).not.toBeInTheDocument()
+      expect(screen.queryByText("Preparing the task...")).not.toBeInTheDocument()
       expect(screen.getByRole("button", { name: "kamay" })).toBeInTheDocument()
     })
 
