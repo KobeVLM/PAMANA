@@ -20,12 +20,12 @@ describe("storyVideoConfig", () => {
 });
 
 describe("StoryVideoSurface", () => {
-  it("uses the bundled video while the teammate's YouTube URL is still blank", () => {
+  it("embeds the configured YouTube video", () => {
     render(<StoryVideoSurface part={1} />);
 
-    expect(screen.getByLabelText("Pamana Story Part 1")).toHaveAttribute(
+    expect(screen.getByTitle("Pamana Story Part 1")).toHaveAttribute(
       "src",
-      `${import.meta.env.BASE_URL}video/PART1.mp4`,
+      "https://www.youtube-nocookie.com/embed/RKyW9z8_EY8?autoplay=0&rel=0&playsinline=1",
     );
   });
 });

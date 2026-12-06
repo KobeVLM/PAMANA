@@ -109,7 +109,7 @@ describe('SettingsPage', () => {
     expect(screen.getByText(/Student ID \(For Parent Linking\)/i)).toBeInTheDocument()
     expect(screen.getByText('student-id-123')).toBeInTheDocument()
 
-    const copyBtn = screen.getByRole('button', { name: /Kopyahin/i })
+    const copyBtn = screen.getByRole('button', { name: /Copy/i })
     fireEvent.click(copyBtn)
 
     expect(writeTextMock).toHaveBeenCalledWith('student-id-123')

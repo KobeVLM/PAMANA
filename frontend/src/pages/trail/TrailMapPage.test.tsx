@@ -62,7 +62,7 @@ describe("TrailMapPage", () => {
     // Should display toast notification explaining module is locked
     await waitFor(() => {
       expect(
-        screen.getByText("Naka-lock pa ang Module 2. Kumpletuhin muna ang naunang aralin!"),
+        screen.getByText("Module 2 is still locked. Complete the previous lesson first!"),
       ).toBeInTheDocument();
     });
 

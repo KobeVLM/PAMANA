@@ -24,7 +24,10 @@ describe("StoryPlayer", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: /Play Part 1/i })[0]);
 
-    expect(screen.getByLabelText("Pamana Story Part 1")).toBeInTheDocument();
+    expect(screen.getByTitle("Pamana Story Part 1")).toHaveAttribute(
+      "src",
+      "https://www.youtube-nocookie.com/embed/RKyW9z8_EY8?autoplay=1&rel=0&playsinline=1",
+    );
   });
 
   it("remembers when the first-login prompt is dismissed", () => {

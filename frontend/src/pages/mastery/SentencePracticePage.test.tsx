@@ -77,8 +77,8 @@ const practiceTasks = [
 
 const mockGet = api.get as Mock
 const mockPost = api.post as Mock
-const submit = () => screen.getByRole("button", { name: "Isumite" })
-const retry = () => screen.getByRole("button", { name: /Subukan Ulit/i })
+const submit = () => screen.getByRole("button", { name: "Submit" })
+const retry = () => screen.getByRole("button", { name: /Try Again/i })
 
 describe("SentenceModulePage", () => {
   beforeEach(() => {

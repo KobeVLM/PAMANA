@@ -13,7 +13,7 @@ export const STORY_PARTS: Record<
   1: {
     title: "Part 1",
     // Paste the unlisted YouTube URL here when it is ready.
-    youtubeUrl: "",
+    youtubeUrl: "https://www.youtube.com/watch?v=RKyW9z8_EY8",
     fallbackSrc: `${import.meta.env.BASE_URL}video/PART1.mp4`,
     coverImage: `${import.meta.env.BASE_URL}images/Lola-C.png`,
     coverGradient: "from-cyan-300 via-sky-300 to-emerald-200",
@@ -21,7 +21,7 @@ export const STORY_PARTS: Record<
   2: {
     title: "Part 2",
     // Paste the unlisted YouTube URL here when it is ready.
-    youtubeUrl: "",
+    youtubeUrl: "https://www.youtube.com/watch?v=k4z_zWwPASk",
     fallbackSrc: `${import.meta.env.BASE_URL}video/PART2.mp4`,
     coverImage: `${import.meta.env.BASE_URL}images/Lolo-C.png`,
     coverGradient: "from-amber-200 via-orange-200 to-rose-200",
