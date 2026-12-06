@@ -91,7 +91,7 @@ describe('ModuleRouteGuard', () => {
     expect(await screen.findByText('Trail Map Page')).toBeInTheDocument()
     expect(screen.queryByText('Protected Module 2 Content')).not.toBeInTheDocument()
     expect(toast.error).toHaveBeenCalledWith(
-      'Naka-lock pa ang Module 2. Tapusin muna ang naunang aralin!'
+      'Module 2 is still locked. Complete the previous lesson first!'
     )
   })
 
@@ -101,7 +101,7 @@ describe('ModuleRouteGuard', () => {
     renderWithRouter(2)
 
     expect(screen.getByRole('status')).toBeInTheDocument()
-    expect(screen.getByText('Sinusuri ang estado ng module...')).toBeInTheDocument()
+    expect(screen.getByText('Checking module status...')).toBeInTheDocument()
     expect(screen.queryByText('Protected Module 2 Content')).not.toBeInTheDocument()
   })
 
@@ -133,7 +133,7 @@ describe('ModuleRouteGuard', () => {
     expect(await screen.findByText('Trail Map Page')).toBeInTheDocument()
     expect(screen.queryByText('Protected Module 3 Content')).not.toBeInTheDocument()
     expect(toast.error).toHaveBeenCalledWith(
-      'Naka-lock pa ang Module 3. Tapusin muna ang naunang aralin!'
+      'Module 3 is still locked. Complete the previous lesson first!'
     )
   })
 
@@ -146,7 +146,7 @@ describe('ModuleRouteGuard', () => {
     renderWithRouter(1)
 
     expect(screen.getByRole('status')).toBeInTheDocument()
-    expect(screen.getByText('Sinusuri ang estado ng module...')).toBeInTheDocument()
+    expect(screen.getByText('Checking module status...')).toBeInTheDocument()
     expect(screen.queryByText('Protected Module 1 Content')).not.toBeInTheDocument()
   })
 })

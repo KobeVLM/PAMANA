@@ -49,7 +49,7 @@ export const ModuleRouteGuard: React.FC<ModuleRouteGuardProps> = ({
         if (isUnlocked) {
           setStatus('allowed')
         } else {
-          toast.error(`Naka-lock pa ang Module ${moduleNumber}. Tapusin muna ang naunang aralin!`)
+          toast.error(`Module ${moduleNumber} is still locked. Complete the previous lesson first!`)
           setStatus('denied')
         }
       } catch {
@@ -58,7 +58,7 @@ export const ModuleRouteGuard: React.FC<ModuleRouteGuardProps> = ({
         if (moduleNumber === 1) {
           setStatus('allowed')
         } else {
-          toast.error(`Naka-lock pa ang Module ${moduleNumber}. Tapusin muna ang naunang aralin!`)
+          toast.error(`Module ${moduleNumber} is still locked. Complete the previous lesson first!`)
           setStatus('denied')
         }
       }
@@ -75,7 +75,7 @@ export const ModuleRouteGuard: React.FC<ModuleRouteGuardProps> = ({
     return (
       <div className="min-h-screen bg-pamana-cream flex items-center justify-center">
         <LoadingState
-          message="Sinusuri ang estado ng module..."
+          message="Checking module status..."
         />
       </div>
     )

@@ -151,7 +151,7 @@ export const LoginPage: React.FC = () => {
                 {isLoading ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="w-6 h-6 animate-spin" />
-                    LOADING...
+                    Loading...
                   </span>
                 ) : (
                   'LOG IN'

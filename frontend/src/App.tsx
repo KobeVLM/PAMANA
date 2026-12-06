@@ -88,10 +88,10 @@ const ModulesPage = React.lazy(() =>
 );
 
 const LoadingFallback = () => (
-  <div className="min-h-screen bg-gradient-to-br from-green-950 via-green-900 to-emerald-900 flex items-center justify-center">
+  <div className="min-h-screen bg-gradient-to-br from-[#EAF0D8] via-[#F5F9E8] to-[#EAF0D8] flex items-center justify-center">
     <div className="flex flex-col items-center gap-4">
-      <div className="w-12 h-12 border-4 border-pamana-gold border-t-transparent rounded-full animate-spin" />
-      <p className="text-green-300 font-heading font-semibold">Naglo-load...</p>
+      <div className="w-12 h-12 border-4 border-[#56841D] border-t-transparent rounded-full animate-spin" />
+      <p className="text-[#2b5c3b] font-heading font-semibold">Loading...</p>
     </div>
   </div>
 );

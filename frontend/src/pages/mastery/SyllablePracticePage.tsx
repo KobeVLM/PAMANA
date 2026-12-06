@@ -24,7 +24,7 @@ import { STRINGS, bi, type Bi } from '@/lib/i18n'
 import { fadedDistractorId, scaffoldStage } from '@/lib/scaffolding'
 import api from '@/lib/api'
 import type { ModuleProgress } from '@/types'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import bgmAudioFile from '@/components/music/ig-bgmusic.mp3'
 
@@ -114,6 +114,7 @@ export const SyllablePracticePage: React.FC = () => {
   const [practiceComplete, setPracticeComplete] = useState(false)
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null)
   const [celebrate, setCelebrate] = useState(0)
+  const [showQuitModal, setShowQuitModal] = useState(false)
 
   const currentSubLevel = SUB_LEVELS[currentSubLevelIndex]
 
@@ -345,7 +346,7 @@ export const SyllablePracticePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen w-full bg-[#EAF0D8] flex items-center justify-center">
-        <LoadingState message="Inihahanda ang pagsasanay..." />
+        <LoadingState message="Preparing practice..." />
       </div>
     )
   }
@@ -557,11 +558,11 @@ export const SyllablePracticePage: React.FC = () => {
       <div className="relative w-full z-20 flex justify-between items-start p-4 md:p-6 min-h-[100px] md:min-h-[140px]">
         <div className="flex flex-col items-start gap-3 z-30">
           <button
-            onClick={() => navigate('/home')}
+            onClick={() => setShowQuitModal(true)}
             className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-black px-4 py-2 rounded-full border-b-4 border-orange-700 active:border-b-0 active:translate-y-1 transition-all shadow-lg"
           >
             <ArrowLeft className="w-5 h-5 stroke-[3]" />
-            Bumalik
+            Home
           </button>
           <FocusViewToggle enabled={focusView} onToggle={toggleFocusView} />
         </div>
@@ -797,6 +798,60 @@ export const SyllablePracticePage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* QUIT MODAL */}
+      {showQuitModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative bg-[#FFFDF7] rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.5)] border-4 border-[#E6C89C] border-b-8 border-b-[#C9A472] animate-in zoom-in-95 duration-200">
+            <div className="text-center mb-6">
+              {/* Dynamic Character Image */}
+              <div className="w-24 h-24 bg-amber-200 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-lg overflow-hidden">
+                {user?.gender ? (
+                  <img
+                    src={
+                      user.gender === "Babae"
+                        ? "/images/Liway-S.png"
+                        : "/images/Lino-S.png"
+                    }
+                    alt={user.gender === "Babae" ? "Liway" : "Lino"}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Star className="w-10 h-10 fill-amber-500 text-amber-800 stroke-[2.5]" />
+                )}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-3xl font-black text-[#2b5c3b] mb-2">
+                Quit Practice?
+              </h2>
+              <div className="bg-[#F6EBD7] rounded-2xl p-3.5 border-2 border-[#E4CFAF]">
+                <p className="text-[#3A2718] font-bold text-sm md:text-base leading-snug">
+                  Your progress in this round won't be saved.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setShowQuitModal(false)}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-[#5C3A21] bg-[#EFE3CE] hover:bg-[#E5D3B3] border-2 border-[#D4BC96] border-b-4 border-b-[#B89B6E] active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-sm cursor-pointer text-sm md:text-base"
+              >
+                Keep Playing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowQuitModal(false);
+                  navigate("/home");
+                }}
+                className="flex-1 py-3 px-4 rounded-2xl font-black text-white bg-orange-500 hover:bg-orange-600 border-2 border-orange-300 border-b-4 border-b-orange-700 active:border-b-2 active:translate-y-0.5 transition-all flex items-center justify-center leading-tight shadow-md cursor-pointer text-sm md:text-base"
+              >
+                Quit to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
