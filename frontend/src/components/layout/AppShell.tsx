@@ -5,7 +5,7 @@ import { useAudio } from "@/contexts/AudioContext";
 import { cn } from "@/lib/utils";
 import { ParentSidebar } from "@/components/layout/ParentSidebar";
 import { AdventurerOnboardingModal } from "@/components/auth/AdventurerOnboardingModal";
-import { StoryPart1Player } from "@/components/story/StoryPart1Player";
+import { StoryPlayer } from "@/components/story/StoryPlayer";
 import { BarChart2, LogOut, Menu, X, User } from "lucide-react";
 
 interface NavItem {
@@ -460,7 +460,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
         onComplete={handleOnboardingComplete}
         initialGender={character}
       />
-      <StoryPart1Player />
+      <StoryPlayer />
     </div>
   );
 };
