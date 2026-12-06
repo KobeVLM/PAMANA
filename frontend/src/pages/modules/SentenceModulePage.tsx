@@ -12,6 +12,7 @@ import { NPCDialogue } from "@/components/game/NPCDialogue";
 import { AudioPlayer } from "@/components/game/AudioPlayer";
 import { LoadingState } from "@/components/common/LoadingState";
 import { ErrorState } from "@/components/common/ErrorState";
+import { StoryVideoSurface } from "@/components/story/StoryVideoSurface";
 import { Badge } from "@/components/ui/badge";
 import { useAudioElement, useSfx } from "@/hooks/useGameAudio";
 import { useAnswerProgress } from "@/hooks/useAnswerProgress";
@@ -609,16 +610,11 @@ export const SentenceModulePage: React.FC = () => {
 
           {/* Video Container (Kept dark so the video is visible, but slightly rounded inside the glass) */}
           <div className="w-full h-full rounded-[1.5rem] overflow-hidden shadow-2xl relative z-0">
-            <video
-              src="/video/PART2.mp4"
-              className="w-full h-full object-contain bg-black/80"
-              playsInline
+            <StoryVideoSurface
+              part={2}
               autoPlay
+              className="h-full w-full bg-black/80 object-contain"
               onEnded={() => navigate("/trail")}
-              onError={(e) => {
-                console.error("PART2 video failed to load", e);
-                navigate("/trail");
-              }}
             />
           </div>
 
@@ -627,7 +623,7 @@ export const SentenceModulePage: React.FC = () => {
             onClick={() => navigate("/trail")}
             className="absolute bottom-6 right-6 z-20 text-white text-sm md:text-base font-black bg-white/20 hover:bg-white/30 backdrop-blur-md px-5 py-2.5 rounded-full border border-white/40 shadow-[0_4px_12px_rgba(0,0,0,0.25)] transition-all active:scale-95"
           >
-            Skip ✕
+            Continue to Trail
           </button>
         </div>
       </div>
