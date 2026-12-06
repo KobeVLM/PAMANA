@@ -455,7 +455,7 @@ export const TrailMapPage: React.FC = () => {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
               <div className="w-16 h-16 border-4 border-amber-400 border-t-transparent rounded-full animate-spin bg-white/40 backdrop-blur-md" />
               <span className="bg-white/80 backdrop-blur-md text-[#2b5c3b] px-5 py-2 rounded-full text-sm font-black border-2 border-white shadow-lg">
-                "Preparing the map..."
+                Preparing the map...
               </span>
             </div>
           ) : (
