@@ -1,94 +1,64 @@
-import { Lock, Play } from "lucide-react";
-import { STORY_PARTS, type StoryPart } from "./storyVideoConfig";
+import { Play, Star } from "lucide-react";
 
 interface StorySectionProps {
   part2Unlocked: boolean;
 }
 
-const requestPlayback = (part: StoryPart) => {
-  window.dispatchEvent(
-    new CustomEvent("pamana_play_story", { detail: { part } }),
-  );
-};
-
 export const StorySection: React.FC<StorySectionProps> = ({
   part2Unlocked,
 }) => (
-  <section className="w-full" aria-labelledby="story-heading">
-    <h2
-      id="story-heading"
-      className="mb-4 text-2xl font-black text-[#3A2718] md:text-3xl"
+  <section className="w-full" aria-label="Pamana Story">
+    <button
+      type="button"
+      onClick={() =>
+        window.dispatchEvent(
+          new CustomEvent("pamana_play_story", {
+            detail: { part2Unlocked },
+          }),
+        )
+      }
+      className="group relative flex w-full items-center justify-between overflow-hidden rounded-[2rem] border-[5px] border-white bg-gradient-to-b from-[#00D2FF] via-[#00A8E8] to-[#0080C0] p-2 shadow-[0_10px_0_#005A9C,0_16px_24px_rgba(0,0,0,0.2)] transition-all duration-200 ease-out hover:-translate-y-1 hover:brightness-105 hover:shadow-[0_12px_0_#005A9C] active:translate-y-1 active:shadow-[0_4px_0_#005A9C] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300 focus-visible:ring-offset-2 md:p-3"
     >
-      Pamana Story
-    </h2>
+      <div className="pointer-events-none absolute left-6 top-3 h-6 w-32 -rotate-6 rounded-full bg-white/30 blur-[2px]" />
 
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      {([1, 2] as const).map((part) => {
-        const story = STORY_PARTS[part];
-        const locked = part === 2 && !part2Unlocked;
+      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
+        <Star className="absolute left-[35%] top-2 h-5 w-5 -rotate-12 fill-yellow-400 text-yellow-400 opacity-80 md:h-6 md:w-6" />
+        <Star className="absolute bottom-2 left-[45%] h-4 w-4 rotate-45 fill-pink-400 text-pink-400 opacity-80" />
+        <Star className="absolute right-[35%] top-4 h-6 w-6 rotate-12 fill-yellow-300 text-yellow-300 opacity-90 md:h-8 md:w-8" />
+        <Star className="absolute bottom-3 right-[25%] h-4 w-4 -rotate-12 fill-green-400 text-green-400 opacity-80" />
+      </div>
 
-        return (
-          <button
-            key={part}
-            type="button"
-            disabled={locked}
-            aria-label={
-              locked
-                ? "Part 2 locked. Complete Module 4 to unlock."
-                : `Play Pamana Story ${story.title}`
-            }
-            onClick={() => requestPlayback(part)}
-            className="group overflow-hidden rounded-[1.75rem] border-4 border-white bg-[#FFFDF7] text-left shadow-[0_8px_24px_rgba(58,39,24,0.16)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(58,39,24,0.22)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-80 disabled:hover:translate-y-0 disabled:hover:shadow-[0_8px_24px_rgba(58,39,24,0.16)]"
-          >
-            <div
-              className={`relative aspect-video overflow-hidden bg-gradient-to-br ${story.coverGradient}`}
-            >
-              <img
-                src={story.coverImage}
-                alt=""
-                className={`absolute inset-0 h-full w-full object-contain object-right-bottom transition-transform duration-300 ${
-                  locked ? "scale-95 grayscale" : "group-hover:scale-105"
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent" />
-              <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-sm font-black text-[#3A2718] shadow-sm">
-                {story.title}
-              </span>
-              <span
-                className={`absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white shadow-lg transition-transform ${
-                  locked
-                    ? "bg-[#493C31]/85 text-white"
-                    : "bg-sky-600 text-white group-hover:scale-110"
-                }`}
-              >
-                {locked ? (
-                  <Lock aria-hidden="true" className="h-6 w-6" />
-                ) : (
-                  <Play aria-hidden="true" className="ml-1 h-6 w-6 fill-current" />
-                )}
-              </span>
-              {locked && (
-                <span className="absolute bottom-3 right-3 rounded-full bg-[#493C31]/90 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
-                  Locked
-                </span>
-              )}
-            </div>
+      <span className="z-10 flex items-center gap-3 pl-1 md:pl-2">
+        <img
+          src={`${import.meta.env.BASE_URL}images/BK.png`}
+          alt=""
+          className="-rotate-6 h-12 w-12 object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.3)] transition-transform group-hover:scale-105 md:h-16 md:w-16"
+        />
+        <span
+          className="mt-1 text-2xl font-black tracking-wide text-white md:text-4xl"
+          style={{
+            WebkitTextStroke: "2px #005A9C",
+            paintOrder: "stroke fill",
+            textShadow: "0 4px 0 #005A9C",
+          }}
+        >
+          Pamana Story
+        </span>
+      </span>
 
-            <span className="block px-5 py-4">
-              <span className="block text-lg font-black text-[#3A2718]">
-                {locked ? "Complete Module 4 to unlock" : story.title}
-              </span>
-              <span className="mt-1 block text-sm font-semibold text-[#6D5140]">
-                {locked
-                  ? "Finish the Pamana Trail to watch the ending."
-                  : part === 1
-                    ? "Play the story introduction."
-                    : "Watch the ending again."}
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
+      <span className="z-10 ml-auto flex items-center gap-1 pr-2 md:gap-2 md:pr-4">
+        <span
+          className="mt-1 text-2xl font-black text-white md:text-4xl"
+          style={{
+            WebkitTextStroke: "2px #005A9C",
+            paintOrder: "stroke fill",
+            textShadow: "0 4px 0 #005A9C",
+          }}
+        >
+          GO
+        </span>
+        <Play className="h-8 w-8 fill-white text-white drop-shadow-[0_3px_0_#005A9C] md:h-10 md:w-10" />
+      </span>
+    </button>
   </section>
 );
