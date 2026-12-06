@@ -234,12 +234,12 @@ export const SettingsPage: React.FC = () => {
                       {copiedCode ? (
                         <>
                           <Check className="w-6 h-6 stroke-[4]" />
-                          <span>Kopyado!</span>
+                          <span>Copied!</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-6 h-6 stroke-[3]" />
-                          <span>Kopyahin</span>
+                          <span>Copy</span>
                         </>
                       )}
                     </button>
