@@ -1,117 +1,237 @@
 <div align="center">
   <img src="frontend/public/images/Logo1.png" alt="PAMANA Logo" width="150" />
 
-  # 🇵🇭 PAMANA: Heritage Quest
-  **A gamified web-based adventure teaching Filipino to culturally disconnected Grade 2 learners - Generation Alpha.**
+  # PAMANA: Heritage Quest
+  **A Gamified Web-Based Filipino Learning Application for Grade 2 Learners**
 
-  [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-  [![Vite](https://img.shields.io/badge/Vite-8.0-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-  [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
-  [![Supabase](https://img.shields.io/badge/Supabase-Database-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+  *Capstone Project*
+
+  [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+  [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+  [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
+  [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-3ECF8E?style=for-the-badge&logo=postgresql&logoColor=white)](https://supabase.com/)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 </div>
 
 ---
 
-## 📖 About The Project
+## Project Information
 
-**PAMANA** is a full-stack, standalone three-tier web application built as a Capstone Project. The system addresses a crucial gap in the MATATAG Grade 2 Filipino curriculum by re-engaging culturally disconnected Generation Alpha learners through gamification, immersive storytelling, and dynamic feedback.
+| Field | Details |
+|---|---|
+| **Project Title** | PAMANA: Heritage Quest |
+| **Project Type** | Capstone Project / Web-Based Learning System |
+| **Target Users** | Grade 2 Filipino learners, Parents/Guardians |
+| **Domain** | Filipino Language Learning, Gamified Educational Technology |
+| **Proponents** | *[Add student names here]* |
+| **Adviser** | *[Add adviser name here]* |
+| **Panel / Evaluators** | *[Add panel members here, if applicable]* |
+| **Academic Year** | *[Add academic year/semester]* |
 
-The core game narrative follows a Grade 2 child visiting their grandparents (Lolo and Lola) in the province for the summer. To complete household tasks (*"Pamanang Gawain"*) and communicate with their grandparents who only speak Filipino, the child must progress along the **Pamana Trail** across four interactive language learning modules, culminating in the **Reunion Ending**.
+> Replace the placeholder fields above before final defense/submission.
 
-## ✨ Key Features
+## Abstract
 
-### 🎓 For Learners
-* **Immersive Map (Pamana Trail):** A visual module progression system acting as the game world.
-* **Module 1 - Syllable Recognition:** Games like *Pagsama* (blending), *Pakinggan* (listening), and *Kilalanin* (recognition) with native Filipino audio.
-* **Modules 2 & 3 - Vocabulary Spiraling:** A 4-step learning loop (Pakinggan-Kilalanin-Basahin-Gamitin) for body parts, family members, and home items.
-* **Module 4 - Sentence Construction:** Drag-and-drop word arrangement to form declarative (*paturol*) and interrogative (*patanong*) sentences.
+**PAMANA** (Heritage Quest) is a full-stack, gamified web application designed to support the MATATAG Grade 2 Filipino curriculum. The system uses interactive storytelling, scaffolded language activities, and progress tracking to help young learners practice Filipino vocabulary, syllable recognition, and sentence construction.
 
-### 👥 For Parents
-* **Parent Dashboard:** Real-time analytics, session PDF report generation, and tracking of at-risk vocabulary words.
+The learning experience is framed around a narrative where a Grade 2 child visits Lolo and Lola in the province. To complete *Pamanang Gawain* and communicate with their grandparents, the learner progresses through the **Pamana Trail**—a sequence of four learning modules with guided feedback, adaptive support (scoped), and parent-facing progress reports.
 
----
+## Project Context
 
-## 🏗️ System Architecture & Tech Stack
+PAMANA was developed to address the need for an engaging, child-friendly Filipino learning tool that aligns with Grade 2 language competencies. The system combines instructional content with game mechanics (module progression, visual feedback, story-driven motivation) and support features for parents/guardians to monitor learner progress.
 
-PAMANA leverages a modern, high-performance tech stack designed for scalability and rapid development.
+## Objectives
 
-### Frontend
-* **React 18 (Vite):** Single Page Application offering fast hot module reloading and fluid UI updates.
-* **Tailwind CSS & shadcn/ui:** For clean, premium, and accelerated component-based UI design.
-* **Web Audio API & HTML5 Drag-and-Drop:** Providing low-latency, immersive auditory feedback and motor interactions tailored for Grade 2 children.
+### General Objective
+To design and develop a gamified web-based Filipino learning application for Grade 2 learners that supports curriculum-aligned practice and provides progress visibility for parents/guardians.
 
-### Backend
-* **Spring Boot 3.x (Java):** RESTful API providing core business logic, module progression locks, and JWT token validation.
-* **Spring Security & JPA:** Enterprise-grade security policies and data persistence.
-* **Apache PDFBox:** Dynamic generation of Parent Progress PDF reports.
+### Specific Objectives
+- To implement a story-driven module progression system (Pamana Trail) for Grade 2 Filipino learning activities.
+- To provide interactive learning modules for syllable recognition, vocabulary development, and sentence construction.
+- To apply adaptive difficulty support for vocabulary and syllable activities based on recent learner performance.
+- To record learner progress, session activity, and answer/replay telemetry for monitoring and evaluation.
+- To provide parent/guardian features for linking learner accounts, viewing dashboard metrics, and generating PDF progress reports.
 
-### Database
-* **Local Development:** PostgreSQL 15+ for zero-latency, offline development.
-* **Production Deployment:** **Supabase PostgreSQL** via IPv4 Connection Pooler for scalable cloud hosting.
+## System Scope
 
----
+### Included in the Current System
+- Role-based access for **Learner** and **Parent** users (with backend role support for Teacher where applicable).
+- 4-module Pamana Trail with module locking/unlocking and progress tracking.
+- Module 1: Syllable recognition activities (*Pagsama*, *Pakinggan*, *Kilalanin*, *Rhyming*).
+- Modules 2 & 3: Vocabulary spiraling activities (*Pakinggan-Kilalanin-Basahin-Gamitin*) for *Sarili at Katawan* and *Pamilya at Tahanan*.
+- Module 4: Sentence arrangement activities (*paturol* and *patanong*) with Tier 1 → Tier 2 progression.
+- Adaptive difficulty (P3 scope): vocabulary + syllables only, server-resolved rolling 10-answer window.
+- Parent dashboard, learner linking (email/join code), and PDF report generation (partial/complete).
+- Story Part 1/2 playback (Part 2 unlocks after Module 4 completion).
+- Session tracking and append-only answer/replay telemetry.
 
-## 🚀 Getting Started
+### Out of Scope / Deferred
+- **Klase/Hamon** classroom management and leaderboard features (removed/deferred).
+- **P5 Pronunciation scoring/feedback** (blocked pending re-recorded Lolo/Lola audio assets and teacher pronunciation sign-off).
+- In-app analytics dashboard for replay frequency/tier distribution (telemetry is stored in backend tables).
 
-To get a local copy up and running, follow these steps.
+## Key Features
+
+### Learner Features
+- **Pamana Trail:** Visual module map with progression and unlock rules.
+- **Module 1 - Tunog at Letra (Syllables):** Four sub-levels: *Pagsama*, *Pakinggan*, *Kilalanin*, and *Rhyming* using a 4-option activity flow.
+- **Module 2 - Sarili at Katawan (Vocabulary):** 4-step learning loop (*Pakinggan, Kilalanin, Basahin, Gamitin*) with word mastery tracking.
+- **Module 3 - Pamilya at Tahanan (Vocabulary):** Same spiraling structure for family/home vocabulary.
+- **Module 4 - Pangungusap (Sentence Construction):** Drag-and-drop sentence arrangement with Tier 1 and Tier 2 tasks; reunion ending screen upon completion.
+- **Adaptive Difficulty (Scoped):** Server-side tier resolution (`FOUNDATIONAL`, `STANDARD`, `CHALLENGE`) for vocabulary and syllable activities based on the last 10 relevant scored answers.
+- **Story Experience:** Story Part 1/Part 2 player with Part 2 locked until Module 4 completion.
+- **Practice Mode:** Learners can practice activities; practice answers are logged as telemetry without changing mastery/progress tables.
+
+### Parent/Guardian Features
+- **Learner Linking:** Link learner accounts using email or learner join code.
+- **Progress Dashboard:** View accuracy trend, mastered/review word counts, average session duration, trail completion, word mastery list, and recent session history.
+- **PDF Progress Reports:** Download module reports (partial or complete), including module-specific progress details.
+
+### System/Support Features
+- **Session Logging:** Start/end session tracking for duration metrics.
+- **Answer & Replay Telemetry:** Append-only event logging for learning interactions and replay actions.
+- **Settings:** Local BGM/SFX/character settings and learner difficulty preference saved through the backend.
+
+## System Architecture
+
+PAMANA uses a three-tier web architecture:
+
+1. **Frontend (Client):** React SPA for learner/parent interfaces, game interactions, and dashboard views.
+2. **Backend (Application Server):** Spring Boot REST API for authentication, business rules, progression/adaptive logic, telemetry, and reporting.
+3. **Database (Data Layer):** PostgreSQL (Supabase in deployment) for persistent user, progress, telemetry, and content data.
+
+### Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS, Radix/shadcn-style UI components, React Router, Axios, Recharts, Framer Motion |
+| **Backend** | Spring Boot 3.3, Java 17, Spring Security, JWT (JJWT), Spring Data JPA, Flyway, Apache PDFBox |
+| **Database** | PostgreSQL (local), Supabase PostgreSQL (hosted/deployment) |
+| **Testing** | JUnit/Spring Boot Test (backend), Vitest + Testing Library (frontend) |
+| **Other** | PWA support (`vite-plugin-pwa`) |
+
+## Core Modules (Academic/Functional Mapping)
+
+| Module | Learning Focus | Current Implementation |
+|---|---|---|
+| **Module 1** | Syllable recognition and sound-letter awareness | `Pagsama`, `Pakinggan`, `Kilalanin`, `Rhyming`; set-based progression; completion based on solved sets + accuracy rule |
+| **Module 2** | Vocabulary: *Sarili at Katawan* | 4-step spiral (`Pakinggan-Kilalanin-Basahin-Gamitin`), mastery status tracking |
+| **Module 3** | Vocabulary: *Pamilya at Tahanan* | Same 4-step spiral (`Pakinggan-Kilalanin-Basahin-Gamitin`), mastery status tracking |
+| **Module 4** | Sentence construction | Drag-and-drop sentence ordering, Tier 1/2 tasks, module completion and reunion ending |
+
+## Adaptive Difficulty (P3) Summary
+
+- **Scope:** Vocabulary and syllable activities only (Module 4 sentence tier progression remains fixed).
+- **Resolver:** Server-side rolling window of the last 10 relevant scored answers.
+- **Policy:** `< 3` answers = `STANDARD`; `< 60%` = `FOUNDATIONAL`; `> 85%` = `CHALLENGE`; otherwise `STANDARD`.
+- **Data rule:** Passive `pakinggan` exposure is excluded from adaptive scoring; vocabulary and syllable histories are evaluated independently.
+- **Content source:** DB-backed `content_bank` (seeded in Java).
+
+## Installation and Local Setup
 
 ### Prerequisites
-* **Node.js** (v18+) and **npm**
-* **Java Development Kit** (JDK 17+)
-* **PostgreSQL** (v15+) or a Supabase account
+- **Node.js** v18+ and **npm**
+- **Java JDK 17+**
+- **PostgreSQL** (local) or a Supabase PostgreSQL database
+- **Git**
 
-### Installation
+### 1. Clone the Repository
+```bash
+git clone https://github.com/KobeVLM/PAMANA.git
+cd PAMANA
+```
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/KobeVLM/PAMANA.git
-   cd PAMANA
-   ```
+### 2. Backend Setup (Spring Boot)
+```bash
+cd backend
+```
 
-2. **Setup the Backend (Spring Boot):**
-   * Navigate to the backend directory:
-     ```bash
-     cd backend
-     ```
-   * Create a `.env` file and configure your database credentials:
-     ```env
-     DB_URL=jdbc:postgresql://localhost:5432/pamana_db
-     DB_USERNAME=postgres
-     DB_PASSWORD=your_password
-     JWT_SECRET=your_super_secret_hex_key_here
-     ```
-   * Run the application via Maven:
-     ```bash
-     ./mvnw spring-boot:run
-     ```
-   *(The backend API will run on `http://localhost:8080`)*
+Create a `.env` file in `backend/` (or configure environment variables):
 
-3. **Setup the Frontend (React):**
-   * Open a new terminal and navigate to the frontend directory:
-     ```bash
-     cd frontend
-     ```
-   * Install dependencies and start the Vite dev server:
-     ```bash
-     npm install
-     npm run dev
-     ```
-   *(The application will be accessible at `http://localhost:5173`)*
+```env
+DB_URL=jdbc:postgresql://localhost:5432/pamana_db
+DB_USERNAME=postgres
+DB_PASSWORD=your_password
+JWT_SECRET=your_secret_key_here
+```
 
----
+Run the backend:
 
-## 📚 Documentation Structure
+```bash
+# Windows
+mvnw.cmd spring-boot:run
 
-Our project documentation is modularized for quick indexing and reference:
-* **`docs/proposal/`** - Project background, problem statement, scope, and MVP expectations.
-* **`docs/srs/`** - Detailed Software Requirements Specification (Use cases, wireframes, validation matrices).
-* **`docs/sdd/`** - Software Design Description (Database schemas, API endpoints, sequence diagrams).
+# macOS/Linux
+./mvnw spring-boot:run
+```
 
-> **Note to Contributors:** Always refer to `docs/project-brain.md` as the centralized source of truth before working on new features.
+Backend default URL: `http://localhost:8080`
+
+### 3. Frontend Setup (React + Vite)
+Open a new terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend default URL: `http://localhost:5173`
+
+> Note: Configure the frontend API base URL as needed for your local/environment setup (see `frontend/src/lib/api.ts`).
+
+## Testing and Validation Status
+
+### Automated Checks (Project)
+- Backend and frontend automated tests are included in the repository (JUnit/Spring Boot Test, Vitest + Testing Library).
+- Feature-level implementation status is tracked in `docs/FEATURE_COMPLETION_MATRIX.md`.
+
+### Validation / Defense Notes
+- Official user-validation targets (e.g., SUS, accuracy/replay/wrong-attempt targets, evaluator rating, longitudinal retention) require **actual learner/teacher pilot data** and cannot be claimed from code-only checks.
+- **P5 Pronunciation** remains **blocked** until re-recorded Lolo/Lola audio assets and teacher pronunciation sign-off are available.
+
+## Documentation
+
+- `docs/PAMANA_SDD.md` — Main Software Design Description (current reference)
+- `docs/project-brain.md` — Central project context / source of truth
+- `docs/FEATURE_COMPLETION_MATRIX.md` — Implemented features and known limitations
+- `docs/PAMANA-refactoring-status.md` — Refactoring status and progress
+- `docs/PAMANA_SDD_update_checklist.md` — SDD update checklist
+- `docs/proposal/` — Proposal and background materials
+- `docs/srs/` — SRS materials
+- `docs/sdd/` — SDD support materials
+
+## Known Limitations
+
+- No in-app analytics UI for replay frequency or adaptive tier distribution (telemetry is stored in DB tables).
+- P5 pronunciation feature is not yet enabled as a validated complete feature (asset/sign-off dependency).
+- Some validation metrics are pending real pilot deployment/evaluation.
+- Story fallback MP4 paths in frontend config may be stale relative to active YouTube-based story playback (verify before release).
+
+## Future Work / Recommendations
+
+- Complete P5 pronunciation assets and teacher validation, then integrate pronunciation scoring flow end-to-end.
+- Add an analytics/admin view for telemetry (replay frequency, tier distribution, attempt patterns).
+- Conduct pilot testing with Grade 2 learners and parent/teacher evaluators to collect official validation metrics.
+- Continue UI/UX accessibility and performance refinements based on pilot feedback.
+
+## Project Team (Template)
+
+| Name | Role | Responsibilities |
+|---|---|---|
+| *[Full Name]* | *Project Manager / Lead* | *[Responsibilities]* |
+| *[Full Name]* | *Frontend Developer* | *[Responsibilities]* |
+| *[Full Name]* | *Backend Developer* | *[Responsibilities]* |
+| *[Full Name]* | *UI/UX / Research* | *[Responsibilities]* |
+| *[Full Name]* | *QA / Documentation* | *[Responsibilities]* |
+
+## Acknowledgment
+
+Developed for Grade 2 Filipino learners as part of an academic capstone project.  
+Special thanks to the project adviser, panel members, teachers, parents, and learners who participated in evaluation and feedback.
 
 ---
 
 <div align="center">
-  <i>Developed with ❤️ for Grade 2 Filipino Learners</i>
+  <i>Developed with care for Grade 2 Filipino Learners</i>
 </div>
