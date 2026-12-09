@@ -23,12 +23,11 @@
 | **Project Type** | Capstone Project / Web-Based Learning System |
 | **Target Users** | Grade 2 Filipino learners, Parents/Guardians |
 | **Domain** | Filipino Language Learning, Gamified Educational Technology |
-| **Proponents** | *[Add student names here]* |
-| **Adviser** | *[Add adviser name here]* |
-| **Panel / Evaluators** | *[Add panel members here, if applicable]* |
-| **Academic Year** | *[Add academic year/semester]* |
+| **Proponents** | *Kyle Ed C. Maningo, Rudyard Axel L. Gersamio, Sharaine Allyson A. Salutan, Lyndon Luke A. Morre, Kobe Vincent L. Marikit* |
+| **Adviser** | *Dr. Cheryl B. Pantaleon* |
+| **Panel / Evaluators** | *Dr. Cheryl B. Pantaleon & Ralph P. Laviste* |
+| **Academic Year** | *2026-2027* |
 
-> Replace the placeholder fields above before final defense/submission.
 
 ## Abstract
 
@@ -215,15 +214,15 @@ Frontend default URL: `http://localhost:5173`
 - Conduct pilot testing with Grade 2 learners and parent/teacher evaluators to collect official validation metrics.
 - Continue UI/UX accessibility and performance refinements based on pilot feedback.
 
-## Project Team (Template)
+## Project Team
 
 | Name | Role | Responsibilities |
 |---|---|---|
-| *[Full Name]* | *Project Manager / Lead* | *[Responsibilities]* |
-| *[Full Name]* | *Frontend Developer* | *[Responsibilities]* |
-| *[Full Name]* | *Backend Developer* | *[Responsibilities]* |
-| *[Full Name]* | *UI/UX / Research* | *[Responsibilities]* |
-| *[Full Name]* | *QA / Documentation* | *[Responsibilities]* |
+| *Kyle Ed C. Maningo* | *Project Manager / Lead / Frontend Developer* | *[Responsibilities]* |
+| *Kobe Vincent L. Marikit* | *Full-Stack Developer* | *[Responsibilities]* |
+| *Lyndon Luke A. Morre* | *Full-Stack Developer* | *[Responsibilities]* |
+| *Sharaine Allyson A. Salutan* | *QA / Research* | *[Responsibilities]* |
+| *Rudyard Axel L. Gersamio* | *QA / Documentation* | *[Responsibilities]* |
 
 ## Acknowledgment
 
