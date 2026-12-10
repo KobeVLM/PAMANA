@@ -218,11 +218,11 @@ Frontend default URL: `http://localhost:5173`
 
 | Name | Role | Responsibilities |
 |---|---|---|
-| *Kyle Ed C. Maningo* | *Project Manager / Lead / Frontend Developer* | *[Responsibilities]* |
-| *Kobe Vincent L. Marikit* | *Full-Stack Developer* | *[Responsibilities]* |
-| *Lyndon Luke A. Morre* | *Full-Stack Developer* | *[Responsibilities]* |
-| *Sharaine Allyson A. Salutan* | *QA / Research* | *[Responsibilities]* |
-| *Rudyard Axel L. Gersamio* | *QA / Documentation* | *[Responsibilities]* |
+| *Kyle Ed C. Maningo* | *Full-Stack Developer* | *Led project management, handled full-stack development, and refined and enhanced the game's frontend design and visuals..* |
+| *Kobe Vincent L. Marikit* | *Full-Stack Developer* | *Handled full-stack development, backend implementation, database integration, deployment, version control and system functionality.* |
+| *Lyndon Luke A. Morre* | *Full-Stack Developer* | *Created initial UI/UX designs, developed frontend components, conducted functional testing, and optimized system performance.* |
+| *Sharaine Allyson A. Salutan* | *QA / Research / Documentatio* | *Handled research documentation, data gathering, quality assurance, software testing, and user evaluation.* |
+| *Rudyard Axel L. Gersamio* | *QA / Research /Documentation* | *Conducted quality assurance, software testing, data gathering, technical documentation, and system evaluation.* |
 
 ## Acknowledgment
 
